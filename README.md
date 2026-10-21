@@ -28,6 +28,19 @@
 
 因此在对话里打开配置面板时，**不需要再输入地址、账号或密码**：直接选服务器、选远程文件夹、调整设置即可。
 
+## v1.2.0 主要变化
+
+- **扫描不完整时不再删除**：本地/远程任一侧出现读取失败（权限、IO）时，对比结果标记 `scanIncomplete`，计划里所有删除/移除空目录动作改为 `skip` 并计入 `summary.blockedDeletes`（中英文案都会说明原因）；手动同步、AI 同步与启动对账同样遵守，自动同步在无法确认本地文件状态时也不删除。
+- **备份失败即停止破坏性操作（fail-closed）**：删除/覆盖前备份失败时，该动作被跳过并记为失败（`code: 'BACKUP_FAILED'`），不再"备份失败但仍删除"；自动同步单文件推送同样返回 `skipped/backup-failed`。
+- **原子写**：本地与远程写文件都先写同目录临时文件（名字含 `.dsh-rws-tmp-`）再 `rename` 覆盖，取消/超时/失败不会在目标路径留下截断文件；扫描器会忽略这些临时文件。
+- **运行态持久化与重启对账**：新增 `state.json`（最近同步结果、自动同步健康度、启动检测时间、未处理的 watcher 变更、`inProgress`）；Host 重启后自动恢复，若上次运行中断则标记 `lastSync.interrupted` 并在约 2 秒后做一次对账（最多入队 100 个文件，超出则提示手动同步，不静默截断；工作区正忙时跳过）。
+- **watcher 更可靠**：无文件名的监听事件不再被丢弃（标记需要重新对账）；停止监听时未处理的变更会持久化并在下次启动继续；监听出错按 1s/5s/30s 退避最多重启 3 次，超限后明确提示并保留可观测状态。
+- **写锁覆盖单文件操作**：`remote_resolve_file`、合并编辑器写回与 `remote_write` 都纳入工作区写锁，和完整/自动同步互斥。
+- **超时不再误杀连接**：`SFTP_TIMEOUT` 先用 5 秒轻量探测确认连接是否真的失效，只有探测失败才丢弃共享连接；`sftp` 会话为空的"假连接"错误被识别为连接级错误并触发重连。
+- **工具结果更诚实**：`remote_sync` 在部分失败/取消时返回 `ok:false`（不再恒为 `ok:true`）并给出失败处理提示；ssh2 的数字 SFTP 状态码（如 `3`）归一化为插件错误码（如 `SFTP_PERMISSION_DENIED`）并保留原始 `sftpCode`；`remote_diff` 增加 `scanIncomplete`/`blockedDeletes`/`deleteExtrasAssumed`，原因统计会标注"基于已加载的前 N 条"。
+- **预览与设置一致**：对比预览使用工作区真实默认（`manualDeleteExtras`，默认不删除）；改动删除/备份设置会立即让已生成的预览失效，确认时若设置已变则要求重新预览，避免"预览一种、执行另一种"。
+- **工作区切换竞态修复**：切换工作区会使在途的配置/状态/对比/预览/文件差异请求全部作废，不再出现旧工作区的响应覆盖新界面。
+
 ## v1.1.0 主要变化
 
 - **长任务可见、可取消**：对比/同步显示阶段（等待锁 → 连接 → 对比 → 应用 → 清理）、已处理/总数、已用时间；可随时取消；超时/失败后提示「Host 可能仍在执行，请先重新对比再决定是否重试」。
@@ -97,7 +110,9 @@
 
 - `push` 让远程文件夹镜像本地；`pull` 让本地镜像远程。
 - **手动/AI 同步默认不删除目标端多余文件**：`deleteExtras` 未显式传入时取工作区配置 `manualDeleteExtras`（默认 `false`）；AI 显式传参优先。打开删除后预览会显示「删除 N 项」及后果；自动同步的删除传播由 `autoSyncDeletes` 单独控制（默认关闭）。
-- 覆盖/删除目标端前默认先备份（可关闭，关闭时预览会警告不可恢复）；备份在目标端 `.dsh-remote-sync-backup/<ISO 时间戳>/`。
+- 覆盖/删除目标端前默认先备份（可关闭，关闭时预览会警告不可恢复）；备份在目标端 `.dsh-remote-sync-backup/<ISO 时间戳>/`。**备份失败时该删除/覆盖会被跳过并记为失败**，不会出现"没备份成功却仍然删除"。
+- **扫描不完整时不删除**：任一侧读取失败（权限/IO）会把对比标记为 `scanIncomplete`，此时删除与移除空目录动作全部改为跳过，并在计划里给出 `blockedDeletes`（中英文说明都会写明原因）；修复权限或排除规则后重新对比即可恢复删除。
+- 本地与远程写文件都是**原子写**：先写同目录临时文件（`.dsh-rws-tmp-` 前缀）再 `rename` 覆盖；取消/超时/失败不会留下截断文件，扫描与差异列表也会忽略这些临时文件。
 - 排除规则默认 `.git, node_modules, .dsh-remote-sync-backup`，支持分隔符（名称或相对路径通配符）；保存时会归一化（`\`→`/`、去掉开头的 `./` 与结尾 `/`、去重），上限 200 条。对比列表中的「排除」会自动加入精确路径（目录还会加入 `<dir>/**`）。
 - 目录（含空目录）参与对比与同步，通过 mkdir/rmdir 动作处理；符号链接与特殊类型文件会跳过并给出 warning；手动同步单文件上限 512 MiB，自动同步 20 MiB；文件数超过 `maxEntries`（默认 20000，范围 100–200000）会中止并提示。
 - 主机密钥 TOFU：首次连接信任并保存指纹；指纹变化会硬失败，需在配置页「信任新主机密钥并重试」。
@@ -111,6 +126,8 @@
 - 健康度：`status.autoSyncHealth.state` 为 `off`/`active`/`degraded`/`stopped`，并给出 `lastRunAt`、`lastSuccessAt`、`consecutiveFailures`、`lastError`、`pendingFiles`。失败按指数退避重试（1s/2s/5s/10s/30s/60s 上限），不按事件立即重连；失败详情在状态卡中可展开，AI 的 `remote_status` summary 也会直接给出失败数与首个错误。
 - 被排除、超过 20 MiB、位于 `.dsh-remote-sync-backup` 内的文件不会被推送。
 - watcher 启动是幂等的；启动失败会体现在 `autoSyncHealth`（`stopped`/`lastError`），不会静默。
+- watcher 出错不再永久停摆：按 1s/5s/30s 退避最多重启 3 次，超限后明确提示并标记需要重新对账；无文件名的监听事件也会标记重新对账，而不是被丢弃。
+- 停止监听（关闭自动同步、切换工作区、Host 退出）时**未处理的变更会持久化**到 `state.json`，下次启动继续处理；Host 重启后若上次运行中断，会在约 2 秒后对 `autoSync` 工作区做一次对账（单次最多入队 100 个文件，超出会提示手动同步；工作区正忙时跳过）。
 
 ## 备份与保留（backupKeep）
 
@@ -154,9 +171,9 @@
 |---|---|---|
 | `remote_status` | 状态总览（只读） | summary 含自动同步健康（失败数+首错）、最近启动检测、当前 active 操作；JSON 透传 `status`（含 `active`、`autoSyncHealth`、`lastStartupCheck`、`lastSync`） |
 | `remote_sync_status` | 查询/取消正在执行的操作 | `workspaceId?`、`operationId?`、`cancel?`；summary 区分「进行中」与「已结束（完成/失败，含最近结果）」，返回 `operation`、`finished`、`ageMs`、`result?`；`cancel:true` 返回 `cancelled`/`operationId` |
-| `remote_diff` | 对比并给出两种同步计划（只读） | `limit`（默认 300）、`offset`、`refresh`；summary 按差异 reason 分组（`内容不同（已校验）`/`大小不同`/`仅时间戳候选 N（未校验）`）；`plans` 只保留摘要与中文说明 |
-| `remote_sync` | 推送/拉取（默认只预览） | `direction`（必填）、`dryRun`（默认 true）、`deleteExtras`（缺省取工作区 `manualDeleteExtras`）、`paths`、`waitMs`（默认 120000，5s–540s；超时返回 `pending`+`operationId`） |
-| `remote_list` | 列远程目录（只读） | `path`、`offset`、`limit`（默认 200，最大 2000，服务端分页）；返回 `totalDirs`/`totalFiles`/`nextOffset`/`truncated` 与分页提示 |
+| `remote_diff` | 对比并给出两种同步计划（只读） | `limit`（默认 300）、`offset`、`refresh`；summary 按差异 reason 分组（`内容不同（已校验）`/`大小不同`/`仅时间戳候选 N（未校验）`，分页时标注「基于已加载的前 N 条」）；新增 `scanIncomplete`/`blockedDeletes`/`deleteExtrasAssumed`；`plans` 只保留摘要与中文说明 |
+| `remote_sync` | 推送/拉取（默认只预览） | `direction`（必填）、`dryRun`（默认 true）、`deleteExtras`（缺省取工作区 `manualDeleteExtras`）、`paths`、`waitMs`（默认 120000，5s–540s；超时返回 `pending`+`operationId`）；部分失败或取消时 `ok:false` 并给出失败处理提示 |
+| `remote_list` | 列远程目录（只读） | `path`、`offset`、`limit`（默认 200，最大 2000；Host 侧读取目录后按 `offset`/`limit` 切片，非服务端游标分页）；返回 `totalDirs`/`totalFiles`/`nextOffset`/`truncated` 与分页提示 |
 | `remote_read` | 读远程文本文件（只读） | `path`、`offset`（起始字节）、`maxBytes`（默认 64 KiB，单次上限 16 MiB）；返回 `truncated`/`nextOffset`/`totalSize` |
 | `remote_write` | 写远程文本文件 | `path`、`content`（≤8 MiB）、`backup`（默认 true，覆盖前备份） |
 | `remote_exec` | 在远程目录执行 shell | `command`、`timeoutMs`（默认 120s，最大 600s）、`maxOutputBytes`（stdout/stderr 各自默认 64 KiB，最大 1 MiB；超限保留首 60% + 尾 40% 并标 `truncated`）；需 `allowExec` |
@@ -173,6 +190,7 @@
 - 每次写入先原子写临时文件并 `fsync`，再替换主文件；写入前把上一版复制为 `config.json.bak`。若主文件损坏，插件会自动保留损坏文件并从 `.bak` 恢复。
 - 密码/私钥口令：保存在 DSH 凭据服务（`ctx.credentials`），按服务器 id 存储，不发送到浏览器，也不受插件重启影响。
 - 主机指纹：`$DSH_HOME/remote-workspace-sync/known-hosts.json`。
+- 运行态：`$DSH_HOME/remote-workspace-sync/state.json`（最近同步结果、自动同步健康度、启动检测时间、未处理的 watcher 变更、`inProgress` 标记）。原子写（临时文件 + `rename`），损坏时改名为 `state.json.corrupt-<时间戳>` 并从空状态继续；写入失败只记日志，不影响同步。
 - 面板「工作区设置」底部显示实际存储路径、最近保存时间、是否可写、是否有自动备份。
 - 旧版（连接信息内联在工作区配置里）会在插件启动时自动迁移为服务器配置 + 工作区引用。
 - v1.1.0 的新字段（`manualDeleteExtras`/`startupCheck`/`backupKeep`）在旧配置中缺省即用默认值，无需手动迁移。
@@ -207,7 +225,7 @@ pnpm test
 - E2E 的 SSH fixture：`fixtures/fixture-server.mjs` 会拉起 `fixtures/test-ssh-server.py`（仅监听 127.0.0.1，测试凭据 `dsh`/`dsh-test`，SFTP + exec，见 `fixtures/README.md`）。需要 `python3` 与 `paramiko`（`python3 -m pip install paramiko`）。
 - CI（`.github/workflows/tests.yml`）：`pnpm install --ignore-scripts` 后先跑语法检查与 unit；安装 python3+paramiko 后跑 app-e2e 与 remote-e2e（runner 无 python 时显式跳过并输出说明）；另有 Windows job 只跑 unit + 语法检查。
 - 不联网、不连接真实服务器也能跑完三套件（fixture 在 loopback）。
-- 验证范围：Host 逻辑（对比/计划/应用/备份/自动同步/健康度/启动检测/HTTP 路由/12 个工具）由上述套件覆盖；传输层与完整工作流已在**真实服务器**（约 2,000 个文件的 PolyBot 工作区，含对比、推送/拉取、逐文件处理与备份）上实际使用验证，自动化 E2E 使用本地 paramiko fixture。浏览器视觉/交互（布局、深色浅色、焦点、语言切换）没有自动化回归，需要人工点一遍。
+- 验证范围：Host 逻辑（对比/计划/应用/备份/自动同步/健康度/启动检测/运行态持久化与重启对账/HTTP 路由/12 个工具）由上述套件覆盖；传输层与完整工作流已在**真实服务器**（约 2,000 个文件的 PolyBot 工作区，含对比、推送/拉取、逐文件处理与备份）上实际使用验证，自动化 E2E 使用本地 paramiko fixture。浏览器视觉/交互（布局、深色浅色、焦点、语言切换）没有自动化回归，需要人工点一遍。
 
 ## 安装 / 升级 / 回滚
 
@@ -224,6 +242,18 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 ```
 
 然后把 `install_bundle` 的 target 指向仓库目录（本地 bundle 以链接方式安装）。**修改源码后：Host 代码需要重启 DSH Host 才生效，Client 代码需要刷新 Web 页面**（Client bundle 不热更新）。
+
+### 升级（v1.1.0 → v1.2.0）
+
+1. 用上面的方式安装/更新到 v1.2.0。
+2. **重启 DSH Host**（Host 插件与工具注册需要重启生效）。
+3. **刷新 Web 页面**（Client bundle 需要重新加载；若仍显示旧 UI，强制刷新）。
+4. 配置完全向后兼容，无需迁移：`config.json` 字段不变，新增的 `state.json` 会在首次运行时自动创建（不存在即视为空状态）。
+5. 行为变化（都是更保守的一侧）：
+   - 扫描不完整时**不再删除**目标端文件（此前会按不完整的扫描结果删除）。
+   - 备份失败时**跳过**该删除/覆盖并记为失败（此前只记 warning 后继续）。
+   - `remote_sync` 在部分失败/取消时返回 `ok:false`（此前恒为 `ok:true`）；依赖旧行为的调用方请按 `ok`/`failed` 判断。
+   - 对比预览默认按工作区 `manualDeleteExtras`（默认不删除）生成；改动删除/备份设置会使预览失效，需要重新预览。
 
 ### 升级（v1.0.0 → v1.1.0）
 
@@ -252,6 +282,7 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 - SSH Agent 认证未纳入自动化 fixture 测试（fixture 覆盖密码与私钥认证）。
 - `remote_exec` 无远程沙箱，且 `allowExec` 默认开启；不需要时请关闭。
 - 备份保留只清理符合 ISO 时间戳命名的备份目录；手工创建的其他目录不会被删除。
+- 运行态持久化（`state.json`）是 best-effort：写盘失败只记日志；重启对账只针对 `autoSync=true` 的工作区，单次最多入队 100 个文件（超出会提示手动同步），且同样**只推不拉**。删除只依赖 `autoSyncDeletes` 且要求扫描可信。
 - 「导入 .gitignore」是一次性预览合并，不支持 `!` 取反等完整 gitignore 语义。
 - 插件依赖 Host 插件 API；DSH 升级后若 API 变化可能需要升级插件版本（本项目在 DSH 0.2.1-rc.2 上验证）。
 

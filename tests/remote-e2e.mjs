@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -157,6 +157,92 @@ try {
       assert.equal(await treeConn.stat('rmtree'), null)
     } finally {
       await treeConn.close()
+    }
+  }
+
+  // 5d. v1.2 atomic remote writes, stale-session recovery, scan completeness.
+  {
+    const atomicConn = connection()
+    try {
+      await atomicConn.writeFile('atomic.txt', Buffer.from('old'))
+      await atomicConn.writeFile('atomic.txt', Buffer.from('new'))
+      assert.equal((await atomicConn.readFile('atomic.txt')).toString('utf8'), 'new')
+      const scanned = await atomicConn.scanTree({ maxEntries: 1000 })
+      assert.equal(scanned.incomplete, false, 'a healthy scan must report incomplete=false')
+      assert.equal(
+        [...scanned.entries.keys()].some((rel) => rel.includes('.dsh-rws-tmp-')),
+        false,
+        'an atomic write must leave no temp file in the remote tree',
+      )
+      const firstListing = await atomicConn.listDirectory('')
+      assert.equal(
+        firstListing.files.some((entry) => entry.name.includes('.dsh-rws-tmp-')),
+        false,
+        'an atomic write must leave no temp file in the directory listing',
+      )
+
+      // A write that is cancelled before it starts must not touch the target.
+      const controller = new AbortController()
+      controller.abort()
+      await assert.rejects(
+        () => atomicConn.writeFile('atomic.txt', Buffer.alloc(1024 * 1024, 0x61), controller.signal),
+        (error) => error?.name === 'AbortError',
+        'a cancelled write must reject with AbortError',
+      )
+      assert.equal(
+        (await atomicConn.readFile('atomic.txt')).toString('utf8'),
+        'new',
+        'a cancelled write must leave the previous content intact',
+      )
+      const afterAbort = await atomicConn.listDirectory('')
+      assert.equal(
+        afterAbort.files.some((entry) => entry.name.includes('.dsh-rws-tmp-')),
+        false,
+        'a cancelled write must clean up its temp file',
+      )
+      await atomicConn.unlink('atomic.txt')
+
+      // A dead SFTP session must not be reused as a ready connection (B2).
+      atomicConn.sftp.end()
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      assert.equal(atomicConn.sftp, null, 'a closed SFTP session must be cleared')
+      assert.equal(atomicConn._ready, null, 'a closed SFTP session must invalidate the cached ready promise')
+      const revived = await atomicConn.listDirectory('')
+      assert.ok(Array.isArray(revived.files), 'the next call must transparently reconnect')
+
+      // A late SFTP 'error' event must be handled (B1): ssh2 drops its own
+      // listeners once ready, so an unhandled event would crash the Host.
+      const errorConn = connection()
+      try {
+        await errorConn.connect()
+        errorConn.sftp.emit('error', new Error('boom'))
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        assert.equal(errorConn.sftp, null, 'an errored SFTP session must be dropped')
+        assert.equal(errorConn._ready, null, 'an errored SFTP session must invalidate the cached ready promise')
+        assert.equal(errorConn.lastTransportError?.message, 'boom', 'the transport error must be recorded')
+        const afterError = await errorConn.listDirectory('')
+        assert.ok(Array.isArray(afterError.files), 'the connection must recover after an SFTP error event')
+      } finally {
+        await errorConn.close().catch(() => {})
+      }
+
+      if (process.platform !== 'win32') {
+        // An unreadable directory must be reported, not treated as an empty tree (A1).
+        await mkdir(path.join(remoteRoot, 'locked'), { recursive: true })
+        await chmod(path.join(remoteRoot, 'locked'), 0o000)
+        try {
+          const partial = await atomicConn.scanTree({ maxEntries: 1000 })
+          assert.equal(partial.incomplete, true, 'an unreadable remote dir must mark the scan incomplete')
+          assert.ok(
+            (partial.warnings || []).some((line) => line.includes('locked')),
+            'the unreadable remote dir must be reported as a warning',
+          )
+        } finally {
+          await chmod(path.join(remoteRoot, 'locked'), 0o755).catch(() => {})
+        }
+      }
+    } finally {
+      await atomicConn.close()
     }
   }
 

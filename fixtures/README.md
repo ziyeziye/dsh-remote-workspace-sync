@@ -129,8 +129,9 @@ status, 120 s default timeout. Commands are not sandboxed.
 `node probe/ssh-probe.mjs` starts this fixture on an ephemeral port, exercises
 password + private-key auth, host-key TOFU, exec, and the full SFTP surface over
 real `ssh2`, then stops it and asserts nothing is left listening. It prints
-`PROBE OK` and exits 0 on success. See `docs/transport-notes.md` for the
-verified transcript.
+`PROBE OK` and exits 0 on success. The maintainer-side verified transcript lives
+in the git-ignored `docs/transport-notes.md`; the same contracts are covered by
+`tests/remote-e2e.mjs` and `tests/app-e2e.mjs`, which run in CI.
 
 ## Troubleshooting
 

@@ -4,6 +4,39 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [1.2.0] - 2026-10-22
+
+本版本聚焦**数据安全闭环与跨重启可靠性**：扫描不完整时不再删除、备份失败即停止破坏性操作、本地/远程写入原子化，并新增运行态持久化与重启对账。无新增运行时依赖、无新增构建步骤。
+
+### 数据安全
+
+- **扫描不完整时禁止删除（fail-safe）**：`walkLocalTree`/远程扫描在 `readdir`/`lstat`/`readdir` 失败时返回 `incomplete`；对比结果带 `scanIncomplete`；`buildPlan(..., { scanIncomplete: true })` 不产生任何 `delete`/`rmdir` 动作，改为 `skip(reason: 'scan-incomplete')` 并计入 `summary.blockedDeletes`，中英文计划说明都会写明「因扫描不完整，本次已阻止删除 N 项」。
+- **备份失败闭环（fail-closed）**：删除/覆盖前的备份失败不再只记 warning 后继续，而是跳过该动作并记为失败（`code: 'BACKUP_FAILED'`，不 unlink/不写入）；自动同步 `pushSingleFile` 备份失败返回 `{action:'skipped', reason:'backup-failed'}` 且不写远程。
+- **原子写**：`writeLocalFile` 与远程 `writeFile` 都改为「同目录临时文件 + rename 覆盖」，临时文件名含 `.dsh-rws-tmp-`；取消/超时/失败会清理临时文件，目标路径不会出现截断内容；本地与远程扫描器都跳过该前缀。
+- **自动同步删除更保守**：本地 `stat` 失败（权限/IO）时不再视为「文件已删除」，改为跳过并记录；存在待对账标记时不执行删除。
+
+### 可靠性
+
+- **运行态持久化（`state.json`）**：新增 `lib/state.js`，把最近同步结果、自动同步健康度、启动检测时间、未处理的 watcher 变更与 `inProgress` 落盘到 `$DSH_HOME/remote-workspace-sync/state.json`；原子写、节流（500ms 合并）、损坏文件改名 `state.json.corrupt-<ts>`，写盘失败只记日志。
+- **中断标记与重启对账**：启动时若发现遗留 `inProgress`，标记该工作区 `lastSync.interrupted=true` 并加入待对账集合；Host 启动约 2 秒后对 `autoSync` 工作区做一次对账（复用 compare + 现有入队机制，单次最多 100 个文件，超出写入 health 并提示手动同步，工作区正忙时跳过）。
+- **watcher 硬化**：无文件名的监听事件标记 `needsReconcile`（不再静默丢弃）；`stopWatcher` 把未处理变更持久化，下次启动继续；监听 `error` 按 1s/5s/30s 退避最多重启 3 次，超限后标记需人工对账并保留可观测状态。
+- **写锁覆盖单文件写**：`resolveFile`、`mergeFile`、`writeRemote` 纳入工作区写锁，与完整/自动同步互斥。
+- **超时不再误杀连接**：`SFTP_TIMEOUT` 先用 5 秒轻量 `stat` 探测，探测成功则保留共享连接，失败才失效；`connection.sftp === null` 引发的 TypeError 被识别为连接级错误并触发重连。
+- **远程会话生命周期**：SFTP 会话 `error`/`close` 会清空 `sftp` 与缓存的 `_ready` 并结束 SSH 客户端，`connect()` 发现「已 ready 但没有 sftp」时重建连接（修复假连接）；SSH `error` 事件按 30 秒节流记录到日志与 `lastTransportError`。
+
+### 变更（行为）
+
+- **`remote_sync` 结果更诚实**：部分失败或取消时返回 `ok:false`（此前恒为 `ok:true`），summary 区分「未完全成功/已取消」，并给出「先处理失败项，再按 paths 重试」的提示；`TIMED_OUT` 早返回的 `{ok:true, pending:true}` 语义保持不变。
+- **`remote_diff` 口径**：新增 `scanIncomplete`/`blockedDeletes`/`deleteExtrasAssumed`；原因统计在分页时标注「基于已加载的前 N 条」；计划的传输字节数只统计新增/覆盖（此前把跳过的条目也算进「传输数据」）。
+- **对比预览与设置一致**：`_diffView` 使用工作区真实默认 `manualDeleteExtras`（默认 false）而非硬编码 `deleteExtras: true`；前端在删除/备份设置变化时立即清除预览，确认时设置不一致会拒绝执行并要求重新预览。
+- **错误码归一化**：ssh2 的数字 SFTP 状态码（`SSH_FX_*`）映射为插件错误码（`2→REMOTE_NOT_FOUND`、`3/12→SFTP_PERMISSION_DENIED`、`19→REMOTE_PATH_NOT_DIR`、`6/7→SSH_CONNECT_FAILED`、其余数字→`SFTP_FAILED`），包装后的错误保留原始 `sftpCode`；错误提示表补齐 `AGENT_UNAVAILABLE`/`SECRET_SAVE_FAILED`/`ENOENT`/`SFTP_PERMISSION_DENIED`/`REMOTE_PATH_NOT_DIR`。
+- **工作区切换竞态**：切换工作区使在途的 config/status/diff/preview/file-diff 请求全部作废（generation guard），并重置上一个工作区的派生状态。
+
+### 测试与文档
+
+- 三个套件新增回归用例：扫描不完整不删除、备份失败不删除/不覆盖、`pushSingleFile` 备份失败、本地原子写与临时文件清理、远程原子写（含取消后内容不变）、SFTP 会话失效恢复、`state.json` 往返与损坏恢复、遗留 `inProgress` 标记、watcher pending 恢复、`_diffView` 删除口径、`remote_sync` 的 `ok:false`、数字 SFTP 错误码归一化。
+- README 增补 v1.2.0 变化、升级说明、`state.json` 与已知限制；修正 `remote_list`「服务端分页」表述；修复 `fixtures/README.md` 指向被 gitignore 文档的悬空链接。
+
 ## [1.1.0] - 2026-10-21
 
 本版本聚焦三件事：**长任务不再静默卡死、自动同步失败不再不可见、危险操作默认更保守**。同时收窄了 AI 工具输出、补齐了发布质量与 CI。无新增运行时依赖、无新增构建步骤。

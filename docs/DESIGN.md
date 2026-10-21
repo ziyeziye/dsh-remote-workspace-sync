@@ -113,6 +113,7 @@ The exact-route registry is keyed by pathname only, so one path may appear once 
 - `lib/filediff.js` — per-file line diff (LCS, binary/large-file handling)
 - `lib/local.js` — local workspace walk/hash/backup helpers
 - `lib/store.js` — config store, known-hosts store, sanitization/normalization (BOM-tolerant JSON)
+- `lib/state.js` — runtime-state store (`state.json`): atomic + throttled persistence of last sync results, auto-sync health, startup-check timestamps, unapplied watcher changes and the `inProgress` marker; corruption-safe reads
 - `lib/secrets.js` — password/passphrase refs in the Harness credential service
 - `lib/workspaces.js` — workspace resolution helpers (explicit id / session id / live agent → cwd → workspace)
 - `lib/tools.js`, `lib/routes.js` — raw-JSON-Schema agent tools and `connection.fetch` HTTP routes
@@ -208,12 +209,57 @@ The exact-route registry is keyed by pathname only, so one path may appear once 
 - HTTP paths and the `{ ok, value }` / `{ ok: false, error }` envelope remain backward compatible; only additive fields/routes.
 - Existing config fields are preserved; legacy inline workspace configs still migrate on startup.
 
+## As-built deltas (v1.2.0)
+
+### Scan completeness and destructive-action safety
+
+- `walkLocalTree` (local) and `listTree`/`scanTree`/`listTreeFind` (remote) now return `incomplete: boolean`, set when a `readdir`/`lstat` failure was swallowed as a warning. `collectTrees` ORs both sides; `RemoteSyncApp._compare` exposes `scanIncomplete` and stores it in `diffCache` (so a cached view keeps the flag).
+- `buildPlan(entries, direction, { scanIncomplete: true })` emits **no** `delete`/`rmdir` action: those become `skip` with `reason: 'scan-incomplete'`, `summary.delete === 0`, and the new `summary.blockedDeletes` counts them. `describePlan` adds a zh/en line explaining the blocked deletes. `plan.scanIncomplete` mirrors the input.
+- `_executeManualSync` passes `scanIncomplete` from `_compare`/`_comparePaths` and returns `scanIncomplete`/`blockedDeletes`; `lastSync` records both. The auto-sync batch never deletes a path whose local `stat` failed, and skips deletes while a reconcile marker is set.
+- `_diffView` now uses the workspace's real default (`config.manualDeleteExtras === true`, default false) instead of hardcoded `deleteExtras: true`, and returns `deleteExtrasAssumed` + `scanIncomplete` so tools/UI can explain the assumption. `summary.bytes` counts only create/overwrite payloads.
+
+### Fail-closed backups and atomic writes
+
+- `applyPlan` backs up through one `runBackup(action)` helper: a non-abort backup failure throws `{ code: 'BACKUP_FAILED' }`, which skips the delete/overwrite and lands in `failed[]` (previously a warning was logged and the destructive step still ran). `AbortError` still propagates. `applyPlan` also returns `blockedDeletes`/`scanIncomplete` from the plan.
+- `pushSingleFile` returns `{ action: 'skipped', reason: 'backup-failed' }` without writing when the backup fails.
+- Local writes (`writeLocalFile`) and remote writes (`RemoteConnection._writeStream`) go through a sibling temp file named `…<name>.dsh-rws-tmp-<pid>-<rand>` and then `rename`; failures unlink the temp file. `RESERVED_TEMP_SUFFIX`/`isReservedTempName` live in `lib/local.js` and both walkers skip such entries so an in-flight write is never diffed.
+
+### Runtime state, restart reconcile and watcher hardening
+
+- `lib/state.js` writes `$DSH_HOME/remote-workspace-sync/state.json` (`{ version, updatedAt, workspaces: { [id]: { lastSync, health, lastStartupCheckAt, needsReconcile, pending[] } }, inProgress }`). Reads tolerate missing/corrupt files (corrupt → renamed `.corrupt-<ts>`); writes are atomic (temp + rename with a short Windows retry) and throttled to one per 500 ms; `StateStore.flush()` awaits in-flight writes.
+- `RemoteSyncApp.hydrateState()` restores `lastSyncResults`, `autoSyncHealth`, `lastStartupChecks`, recovered watcher `pending` and the reconcile set. A leftover `inProgress` marks that workspace `lastSync.interrupted = true`, clears the marker and schedules a reconcile.
+- `persistState()` is called on operation create/finish/phase change, sync result, health change, startup-check record, watcher start/stop and pending-queue changes; `dispose()` flushes the final snapshot.
+- `runStartupReconcile()` (scheduled 2 s after `start()`) compares only `autoSync` workspaces that are interrupted/need reconcile/have pending, reuses `_compare` + `buildPlan` (push, `deleteExtras: false`), enqueues at most `STARTUP_RECONCILE_MAX_FILES = 100` create/overwrite paths through the existing watcher queue, and reports an overflow through health + `needsReconcile` instead of silently truncating. Busy workspaces are skipped.
+- Watcher: an event without a filename marks `needsReconcile`; `stopWatcher` moves `pending` into `recoveredPending` (persisted) and `_startWatcher` re-queues it; `error` restarts with `AUTO_SYNC_WATCHER_BACKOFF_MS = [1s, 5s, 30s]` up to `AUTO_SYNC_WATCHER_MAX_RESTARTS = 3`, then marks the workspace for manual reconcile.
+
+### Locks, timeouts and connection lifecycle
+
+- `resolveFile`, `mergeFile` and `writeRemote` acquire the workspace write lock (`_acquireWriteLock`, released in a `finally`) so single-file writes cannot race a batch.
+- `_maybeInvalidate(workspaceId, error)` replaces the direct `invalidateConnection` calls in operation error paths: `SFTP_TIMEOUT` is probed with `withTimeout(connection.stat(''), CONNECTION_PROBE_TIMEOUT_MS = 5000)` and the shared connection is kept when the probe succeeds. `isConnectionError` also treats "Cannot read properties of null/undefined" TypeErrors as connection-level.
+- `RemoteConnection` adds an SFTP `error` listener (ssh2 drops its own after ready) that logs (30 s throttle via `onWarn`), clears `sftp`/`_ready` and ends the SSH client; `close` clears `_ready` too; `connect()` rebuilds when `_ready` is set but `sftp` is null. `app.connectionFor` passes `{ warn }` so transport problems reach the Host log.
+
+### Tool contract changes
+
+- `remote_sync` computes `ok = !aborted && failed.length === 0` (was hardcoded `true`), adds `scanIncomplete`/`blockedDeletes` to the summary text and a failure `hint`; the `TIMED_OUT` early return keeps `{ ok: true, pending: true }`.
+- `formatToolError` normalizes ssh2's numeric SFTP status codes (`SSH_FX_*`) through `SFTP_STATUS_CODES` (2→`REMOTE_NOT_FOUND`, 3/12→`SFTP_PERMISSION_DENIED`, 19→`REMOTE_PATH_NOT_DIR`, 6/7→`SSH_CONNECT_FAILED`, other integers→`SFTP_FAILED`), keeps the raw value as `wrapped.sftpCode`, and gained hints for `AGENT_UNAVAILABLE`, `SECRET_SAVE_FAILED`, `ENOENT`, `SFTP_PERMISSION_DENIED` and `REMOTE_PATH_NOT_DIR`.
+- `remote_diff` adds `deleteExtrasAssumed`/`blockedDeletes`, scopes the reason breakdown with "基于已加载的前 N 条" when paginated, and surfaces blocked deletes in the summary.
+
+### Client (D1/D2)
+
+- `viewSeqRef` is a generation counter: `reloadView` (including its `status` fetch and its `finally`), `refreshStatus`, `compare`, `previewSync`, `confirmSync` and `openFileDiff` discard responses whose generation/workspace no longer matches, so a stale request cannot overwrite the current view or clear a newer busy state. `switchWorkspace` bumps the generation and resets the previous workspace's derived state.
+- `previewSync` stores the settings the preview was computed with (`settings.manualDeleteExtras`/`settings.backup`); changing either setting (`update`) clears the preview, and `confirmSync` refuses to run and asks for a new preview when the current settings differ (`DICT.previewStale`, zh+en).
+
+### Not changed (v1.2.0)
+
+- No new runtime dependencies, no new build step; HTTP paths, the response envelope and all existing config fields stay backward compatible.
+- `remote_sync`'s soft-timeout contract (`{ ok: true, pending: true, operationId }`) is intentionally unchanged, as is the dry-run default.
+
 ## Verification
 
 - Local fixture SSH server (Python paramiko) on 127.0.0.1 with SFTP + exec, a temp remote root, password and public-key auth (`fixtures/`).
-- `tests/sync-unit.mjs` — compare/plan/apply/backup/excludes against a real local filesystem and a fake remote tree; v1.1 additions include `deleteExtras` default/config fallback, `applyPlan` abort partial results, backup stamp/retention, `withLock` BUSY/timeout, `sync(paths)` targeted compare.
-- `tests/remote-e2e.mjs` — `lib/remote.js` against the fixture: TOFU fingerprint, `test()`, exec (cwd/stdout/stderr/exit code), SFTP read/write/list/hash/backup/unlink/rmdir, absolute browse, changed host key rejection + retrust, bad credentials, timeout/abort behavior.
-- `tests/app-e2e.mjs` — `RemoteSyncApp` + HTTP route handlers + auto-sync watcher + mismatch notice injection: config save/read, test, browse, diff, push/pull, status (new fields), auto-sync on/off/degraded, startup check (disable/cache/failure), cancellation, `/mkdir`, `/gitignore`, tool helpers/output slimming/error formatting, error envelope.
+- `tests/sync-unit.mjs` — compare/plan/apply/backup/excludes against a real local filesystem and a fake remote tree; v1.1 additions include `deleteExtras` default/config fallback, `applyPlan` abort partial results, backup stamp/retention, `withLock` BUSY/timeout, `sync(paths)` targeted compare; v1.2 additions include incomplete-scan delete blocking, fail-closed backups (plan + `pushSingleFile`), local atomic writes with temp cleanup, temp-name skipping in the walker and unreadable-directory detection.
+- `tests/remote-e2e.mjs` — `lib/remote.js` against the fixture: TOFU fingerprint, `test()`, exec (cwd/stdout/stderr/exit code), SFTP read/write/list/hash/backup/unlink/rmdir, absolute browse, changed host key rejection + retrust, bad credentials, timeout/abort behavior; v1.2 additions include atomic writes leaving no temp files, cancelled writes keeping the previous content, dead-SFTP-session recovery and incomplete remote scans.
+- `tests/app-e2e.mjs` — `RemoteSyncApp` + HTTP route handlers + auto-sync watcher + mismatch notice injection: config save/read, test, browse, diff, push/pull, status (new fields), auto-sync on/off/degraded, startup check (disable/cache/failure), cancellation, `/mkdir`, `/gitignore`, tool helpers/output slimming/error formatting, error envelope; v1.2 additions include `state.json` round trip + corrupt recovery, interrupted-`inProgress` marking, watcher pending recovery, `_diffView` delete semantics, incomplete-scan sync blocking, `remote_sync` `ok:false` and numeric SFTP error-code normalization.
 - `probe/ssh-probe.mjs` — SSH fixture/transport self-check.
 - Installed-plugin verification: bundle install applied; four Client slot entries active (`settings.section`, `conversation.composer.dock`, `sidebar.footer.action`, `shell.overlay`); agent tools callable from a live session; remote test/list/read/write/exec/diff/push/pull exercised against the fixture, and the plugin has been used against a real SSH server (~2,000-entry workspace) including compare, push/pull, per-file resolution and backups.
 - Browser visual/interaction rendering is not continuously verified in CI (no browser control); it needs a manual click-through after installing a new Client bundle. HTTP route presence beyond the authenticated bridge is verified at handler level only.

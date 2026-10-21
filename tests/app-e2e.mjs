@@ -1385,9 +1385,270 @@ try {
     'startup check failure must be visible in activity',
   )
 
+  /* ---------------------------------------------------------------- */
+  /* v1.2 B3: runtime state persistence + watcher recovery            */
+  /* ---------------------------------------------------------------- */
+
+  const stateFile = path.join(process.env.DSH_HOME, 'remote-workspace-sync', 'state.json')
+
+  // (a) Round trip: last sync result + auto-sync health survive a restart.
+  app.stateLoaded = true
+  app._setLastSyncResult(workspaceId2, {
+    id: 'op-state-1',
+    ok: true,
+    aborted: false,
+    at: Date.now(),
+    direction: 'push',
+    applied: 3,
+    failed: [],
+    warnings: [],
+    backupDir: '/srv/app/.dsh-remote-sync-backup/2026-01-01T00-00-00-000Z',
+  })
+  app._recordAutoSyncFailure(workspaceId2, new Error('状态持久化测试'))
+  await app.stateStore.flush()
+  const persisted = JSON.parse(await readFile(stateFile, 'utf8'))
+  assert.equal(persisted.version, 1)
+  assert.equal(persisted.workspaces[workspaceId2].lastSync.applied, 3)
+  assert.ok(
+    persisted.workspaces[workspaceId2].health.consecutiveFailures >= 1,
+    'auto-sync health must be persisted',
+  )
+  assert.equal(persisted.workspaces[workspaceId2].health.lastError, '状态持久化测试')
+
+  const restarted = new RemoteSyncApp(ctx, {})
+  await restarted.hydrateState()
+  assert.equal(restarted.lastSyncResults.get(workspaceId2).applied, 3, 'last sync result must survive a restart')
+  assert.ok(
+    restarted.autoSyncHealth.get(workspaceId2).consecutiveFailures >= 1,
+    'health must survive a restart',
+  )
+  assert.equal(
+    restarted.snapshotState().workspaces[workspaceId2].lastSync.backupDir,
+    '/srv/app/.dsh-remote-sync-backup/2026-01-01T00-00-00-000Z',
+  )
+  restarted.dispose()
+  await restarted.stateStore.flush()
+
+  // (b) A corrupt state file is renamed, never silently overwritten.
+  await writeFile(stateFile, '{ not json at all', 'utf8')
+  const afterCorrupt = new RemoteSyncApp(ctx, {})
+  await afterCorrupt.hydrateState()
+  assert.deepEqual(afterCorrupt.lastSyncResults.size, 0, 'corrupt state must load as empty state')
+  const corruptNames = (await readdir(path.dirname(stateFile))).filter((name) => name.includes('.corrupt-'))
+  assert.equal(corruptNames.length, 1, 'the corrupt file must be kept for inspection')
+  afterCorrupt.dispose()
+  await afterCorrupt.stateStore.flush()
+
+  // (c) A leftover inProgress marker means the Host died mid-operation.
+  await writeFile(
+    stateFile,
+    JSON.stringify({
+      version: 1,
+      updatedAt: Date.now(),
+      workspaces: {
+        [workspaceId2]: {
+          lastSync: { id: 'op-crashed', ok: true, aborted: false, at: Date.now(), direction: 'push', applied: 7 },
+          health: null,
+          lastStartupCheckAt: 0,
+          needsReconcile: false,
+          pending: [],
+        },
+      },
+      inProgress: { workspaceId: workspaceId2, kind: 'manual-sync', direction: 'push', phase: 'apply', startedAt: Date.now() - 5000 },
+    }),
+    'utf8',
+  )
+  const crashed = new RemoteSyncApp(ctx, {})
+  await crashed.hydrateState()
+  const crashedRecord = crashed.lastSyncResults.get(workspaceId2)
+  assert.equal(crashedRecord.interrupted, true, 'an interrupted operation must be flagged')
+  assert.equal(crashedRecord.ok, false)
+  assert.equal(crashedRecord.applied, 7, 'the previous counters are kept')
+  assert.equal(crashed.reconcileNeeded.has(workspaceId2), true, 'interrupted workspaces need a reconcile')
+  assert.equal(crashed.snapshotState().inProgress, null, 'the stale marker must be cleared')
+  crashed.dispose()
+  await crashed.stateStore.flush()
+
+  // (d) Unapplied watcher changes survive stopWatcher and are persisted.
+  const fakeWatcherState = {
+    workspaceId: workspaceId2,
+    watcher: { close() {} },
+    pending: new Set(['queued-a.txt', 'queued-b.txt']),
+    timer: null,
+    firstEventAt: 0,
+    lastEventAt: 0,
+    flushing: false,
+    flushQueued: false,
+    cancelled: false,
+    retryAt: 0,
+    consecutiveFailures: 0,
+  }
+  app.watchers.set(workspaceId2, fakeWatcherState)
+  app.stopWatcher(workspaceId2)
+  assert.deepEqual(
+    app.recoveredPending.get(workspaceId2)?.sort(),
+    ['queued-a.txt', 'queued-b.txt'],
+    'stopWatcher must keep unapplied changes',
+  )
+  assert.deepEqual(app._pendingPaths(workspaceId2).sort(), ['queued-a.txt', 'queued-b.txt'])
+  await app.stateStore.flush()
+  const pendingState = JSON.parse(await readFile(stateFile, 'utf8'))
+  assert.deepEqual(
+    pendingState.workspaces[workspaceId2].pending.sort(),
+    ['queued-a.txt', 'queued-b.txt'],
+    'pending changes must be written to state.json',
+  )
+  // A new path merges into the recovered queue while no watcher is running.
+  app._enqueueWatcherPaths(workspaceId2, ['queued-c.txt', 'queued-a.txt'])
+  assert.deepEqual(
+    app._pendingPaths(workspaceId2).sort(),
+    ['queued-a.txt', 'queued-b.txt', 'queued-c.txt'],
+    'recovered changes must merge without duplicates',
+  )
+  app.recoveredPending.delete(workspaceId2)
+
+  // (e) Empty watcher events mark the workspace for reconcile instead of vanishing.
+  app.reconcileNeeded.delete(workspaceId2)
+  app._markNeedsReconcile(workspaceId2, '测试')
+  assert.equal(app.reconcileNeeded.has(workspaceId2), true)
+  assert.ok(
+    (app.activity.get(workspaceId2) || []).some((item) => item.text.includes('重新对账')),
+    'a reconcile marker must be visible in the activity log',
+  )
+  app.reconcileNeeded.delete(workspaceId2)
+
+  /* ---------------------------------------------------------------- */
+  /* v1.2 A1/C2: plan口径 follows the workspace default + incomplete   */
+  /* ---------------------------------------------------------------- */
+
+  const viewEntries = [
+    { path: 'remote-only.txt', kind: 'remote-only', remoteType: 'file', remoteSize: 12 },
+    { path: 'local-only.txt', kind: 'local-only', localType: 'file', localSize: 5 },
+  ]
+  const fullView = {
+    workspaceId,
+    workspacePath: workspaceRoot,
+    remoteDir: '/srv/app',
+    at: Date.now(),
+    entries: viewEntries,
+    stats: {},
+    warnings: [],
+    perf: null,
+  }
+  const defaultView = app._diffView(fullView, { manualDeleteExtras: false, backup: true })
+  assert.equal(defaultView.deleteExtrasAssumed, false, 'the view must disclose the assumed delete setting')
+  assert.equal(defaultView.plans.push.summary.delete, 0, 'manualDeleteExtras=false must not plan deletes')
+  assert.equal(defaultView.plans.pull.summary.delete, 0)
+  assert.ok(defaultView.plans.push.summary.skip >= 1)
+  const deletesView = app._diffView(fullView, { manualDeleteExtras: true, backup: true })
+  assert.equal(deletesView.deleteExtrasAssumed, true)
+  assert.ok(deletesView.plans.push.summary.delete >= 1, 'manualDeleteExtras=true still plans deletes')
+  const incompleteView = app._diffView({ ...fullView, scanIncomplete: true }, { manualDeleteExtras: true, backup: true })
+  assert.equal(incompleteView.scanIncomplete, true)
+  assert.equal(incompleteView.plans.push.summary.delete, 0, 'an incomplete scan must block deletes even with deleteExtras=true')
+  assert.ok(incompleteView.plans.push.summary.blockedDeletes >= 1)
+
+  // (f) An incomplete scan also blocks deletes in a real manual sync run.
+  {
+    const originalCompare = app._compare
+    const originalEffective = app._effectiveFor
+    app._compare = async () => ({
+      workspaceId,
+      workspacePath: workspaceRoot,
+      remoteDir: '/srv/app',
+      entries: viewEntries,
+      stats: {},
+      warnings: [],
+      perf: null,
+      scanIncomplete: true,
+    })
+    app._effectiveFor = async () => ({
+      config: { remoteDir: '/srv/app', backup: true, manualDeleteExtras: true },
+      workspaceConfig: { remoteDir: '/srv/app', backup: true, manualDeleteExtras: true, excludes: [] },
+    })
+    const operation = app._createOperation({ workspaceId, kind: 'manual-sync', direction: 'push' })
+    try {
+      const preview = await app._executeManualSync(operation, { deleteExtras: true }, { workspaceId, workspacePath: workspaceRoot }, [], 'push', undefined)
+      assert.equal(preview.dryRun, true)
+      assert.equal(preview.scanIncomplete, true, 'the sync result must expose scanIncomplete')
+      assert.equal(preview.plan.summary.delete, 0, 'no delete may be planned from an incomplete scan')
+      assert.equal(preview.blockedDeletes, 1, 'the blocked delete must be reported')
+      assert.ok(
+        preview.description.zh.lines.some((line) => line.includes('阻止删除')),
+        'the Chinese plan copy must explain the blocked delete',
+      )
+    } finally {
+      app._compare = originalCompare
+      app._effectiveFor = originalEffective
+      app._finishOperation(operation)
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* v1.2 C1/C3: tool result semantics + SFTP status normalization     */
+  /* ---------------------------------------------------------------- */
+
+  // (g) A partially failed sync must not be reported as ok.
+  {
+    const originalStartSyncJob = app.startSyncJob
+    app.startSyncJob = () => ({
+      id: 'op-partial-1',
+      promise: Promise.resolve({
+        dryRun: false,
+        operationId: 'op-partial-1',
+        aborted: false,
+        direction: 'push',
+        workspaceId,
+        applied: 1,
+        failed: [{ path: 'locked.txt', kind: 'delete', code: 'BACKUP_FAILED', error: '备份失败，已跳过该操作' }],
+        warnings: [],
+        backedUp: 0,
+        backupDir: null,
+        plan: { direction: 'push', deleteExtras: true, backup: true, summary: { delete: 1, create: 0, overwrite: 1 }, actions: [] },
+        result: { ok: false, aborted: false, applied: 1, failed: [{ path: 'locked.txt', kind: 'delete', code: 'BACKUP_FAILED', error: '备份失败，已跳过该操作' }], warnings: [], backedUp: 0, backupDir: null },
+      }),
+    })
+    try {
+      const partial = await callTool('remote_sync', { workspaceId, direction: 'push', dryRun: false })
+      assert.equal(partial.ok, false, 'a sync with failed items must not report ok:true (C1)')
+      assert.ok(partial.summary.includes('失败'), 'the summary must state the failure')
+      assert.ok(String(partial.hint || '').includes('失败'), 'a failure hint must be returned')
+    } finally {
+      app.startSyncJob = originalStartSyncJob
+    }
+  }
+
+  // (h) ssh2 reports SFTP failures as numeric codes; they must map to hints.
+  {
+    const originalDiff = app.diff
+    app.diff = async () => {
+      throw Object.assign(new Error('SFTP 写入失败'), { code: 3 })
+    }
+    try {
+      const error = await toolError('remote_diff', { workspaceId })
+      assert.equal(error.code, 'SFTP_PERMISSION_DENIED', 'numeric SSH_FX codes must be normalized (C3)')
+      assert.equal(error.sftpCode, 3, 'the raw numeric code must stay available')
+      assert.ok(error.message.startsWith('[SFTP_PERMISSION_DENIED]'), 'the message must carry the mapped code')
+      assert.ok(error.message.includes('下一步：'), 'the error must keep the actionable hint')
+    } finally {
+      app.diff = originalDiff
+    }
+    const originalDiff2 = app.diff
+    app.diff = async () => {
+      throw Object.assign(new Error('未知 SFTP 故障'), { code: 99 })
+    }
+    try {
+      const error = await toolError('remote_diff', { workspaceId })
+      assert.equal(error.code, 'SFTP_FAILED', 'unknown numeric codes fall back to SFTP_FAILED (C3)')
+    } finally {
+      app.diff = originalDiff2
+    }
+  }
+
   console.log('app + routes + watcher + notice E2E: PASS')
 } finally {
   app.dispose()
+  await app.stateStore.flush().catch(() => {})
   await fixture.stop().catch(() => {})
   await rm(work, { recursive: true, force: true })
 }

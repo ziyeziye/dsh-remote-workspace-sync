@@ -290,6 +290,7 @@ window.__ModuleLoader__.load({
         staleConfirmDisabled: '请先重新对比后再确认同步',
         partialResult: '已写入 {applied} 项，{failed} 项未完成',
         abortedResult: '同步已中止：已写入 {applied} 项，{failed} 项未完成',
+        previewStale: '同步预览已失效：删除多余文件/备份设置已改动，请重新预览后再确认执行。',
         previewDescription: '同步计划说明',
         previewActions: '将执行的动作（{count} 项）',
         previewActionsMore: '还有 {count} 项未列出',
@@ -755,6 +756,7 @@ window.__ModuleLoader__.load({
         staleConfirmDisabled: 'Re-compare before confirming another sync',
         partialResult: 'Wrote {applied} item(s), {failed} unfinished',
         abortedResult: 'Sync aborted: wrote {applied} item(s), {failed} unfinished',
+        previewStale: 'This preview is stale: the delete-extras/backup setting changed, so preview again before confirming.',
         previewDescription: 'Sync plan',
         previewActions: 'Actions to run ({count})',
         previewActionsMore: '{count} more not listed',
@@ -4093,6 +4095,9 @@ window.__ModuleLoader__.load({
       const formRef = useRef(form)
       const dirtyRef = useRef(dirty)
       const workspaceIdRef = useRef(workspaceId)
+      // Monotonic generation for workspace-scoped async loads: a response that
+      // belongs to a previous workspace must never overwrite the current view.
+      const viewSeqRef = useRef(0)
       const closeRef = useRef(() => {})
       formRef.current = form
       dirtyRef.current = dirty
@@ -4177,10 +4182,12 @@ window.__ModuleLoader__.load({
       const reloadView = useCallback(
         async (id) => {
           if (!id) return
+          const seq = (viewSeqRef.current += 1)
+          const isCurrent = () => mountedRef.current && seq === viewSeqRef.current
           setBusy('load')
           try {
             const value = await api(`config?workspaceId=${encodeURIComponent(id)}`)
-            if (!mountedRef.current) return
+            if (!isCurrent()) return
             setView(value)
             setForm(workspaceFormFromView(value))
             setDirty(false)
@@ -4213,14 +4220,16 @@ window.__ModuleLoader__.load({
             if (value?.config?.excludesTruncated) showWarn(t('excludesTruncated'))
             try {
               const st = await api(`status?workspaceId=${encodeURIComponent(id)}`)
-              if (mountedRef.current) setStatus(st)
+              if (isCurrent()) setStatus(st)
             } catch {
               /* status is advisory */
             }
           } catch (error) {
-            if (mountedRef.current) showError(error)
+            if (isCurrent()) showError(error)
           } finally {
-            if (mountedRef.current) setBusy('')
+            // Only the newest load may clear the spinner: an older request
+            // finishing later must not unlock a newer one's busy state.
+            if (isCurrent()) setBusy('')
           }
         },
         [showError, showWarn, t],
@@ -4247,10 +4256,11 @@ window.__ModuleLoader__.load({
       const hasActiveOperation =
         (Array.isArray(status?.active) && status.active.length > 0) || busy === 'sync' || busy === 'diff'
       const refreshStatus = useCallback(async () => {
-        if (!workspaceIdRef.current) return
+        const id = workspaceIdRef.current
+        if (!id) return
         try {
-          const st = await api(`status?workspaceId=${encodeURIComponent(workspaceIdRef.current)}`)
-          if (mountedRef.current) setStatus(st)
+          const st = await api(`status?workspaceId=${encodeURIComponent(id)}`)
+          if (mountedRef.current && workspaceIdRef.current === id) setStatus(st)
         } catch {
           /* status is advisory */
         }
@@ -4272,6 +4282,12 @@ window.__ModuleLoader__.load({
 
       const update = (key, value) => {
         setForm((current) => ({ ...current, [key]: value }))
+        if (key === 'manualDeleteExtras' || key === 'backup') {
+          // These settings change the plan itself, so a preview taken with the
+          // previous values must not stay confirmable (D2).
+          setPreview(null)
+          setPreviewPaths([])
+        }
         setDirty(true)
         setSaveState('dirty')
         setTestResult(null)
@@ -4484,13 +4500,15 @@ window.__ModuleLoader__.load({
       const compare = async () => {
         if (!workspaceIdRef.current) return
         const id = workspaceIdRef.current
+        const seq = viewSeqRef.current
+        const isCurrent = () => mountedRef.current && seq === viewSeqRef.current && workspaceIdRef.current === id
         setBusy('diff')
         setPreview(null)
         setPreviewPaths([])
         setSyncResult(null)
         try {
           const value = await api(`diff?workspaceId=${encodeURIComponent(id)}&refresh=1&limit=2000`)
-          if (!mountedRef.current) return
+          if (!isCurrent()) return
           setDiff(value)
           setSyncTrouble(null)
           setSelectedPaths((current) => current.filter((path) => (value.entries || []).some((entry) => entry.path === path)))
@@ -4498,10 +4516,10 @@ window.__ModuleLoader__.load({
           setBatchProgress(null)
           await refreshStatus()
         } catch (error) {
-          if (!mountedRef.current) return
+          if (!isCurrent()) return
           showError(error)
         } finally {
-          if (mountedRef.current) setBusy('')
+          if (isCurrent()) setBusy('')
         }
       }
 
@@ -4519,32 +4537,58 @@ window.__ModuleLoader__.load({
       const previewSync = async (direction, paths = []) => {
         const id = workspaceIdRef.current
         if (!id) return
+        const seq = viewSeqRef.current
+        const isCurrent = () => mountedRef.current && seq === viewSeqRef.current && workspaceIdRef.current === id
         setBusy('preview')
         setSyncResult(null)
         try {
-          const body = { workspaceId: id, direction, dryRun: true, deleteExtras: Boolean(formRef.current.manualDeleteExtras) }
+          // Remember the settings this preview was computed with: the confirm
+          // step must not silently run a different plan (D2).
+          const settings = {
+            manualDeleteExtras: Boolean(formRef.current.manualDeleteExtras),
+            backup: formRef.current.backup !== false,
+          }
+          const body = { workspaceId: id, direction, dryRun: true, deleteExtras: settings.manualDeleteExtras }
           if (paths.length > 0) body.paths = paths
           const value = await api('sync', { method: 'POST', body })
-          if (mountedRef.current) {
-            setPreview(value)
+          if (isCurrent()) {
+            setPreview({ ...value, settings })
             setPreviewPaths(paths)
           }
         } catch (error) {
-          if (mountedRef.current) showError(error)
+          if (isCurrent()) showError(error)
         } finally {
-          if (mountedRef.current) setBusy('')
+          if (isCurrent()) setBusy('')
         }
       }
 
       const confirmSync = async () => {
         const id = workspaceIdRef.current
         if (!id || !preview || syncTrouble) return
+        const currentSettings = {
+          manualDeleteExtras: Boolean(formRef.current.manualDeleteExtras),
+          backup: formRef.current.backup !== false,
+        }
+        const previewSettings = preview.settings
+        if (
+          previewSettings &&
+          (previewSettings.manualDeleteExtras !== currentSettings.manualDeleteExtras ||
+            previewSettings.backup !== currentSettings.backup)
+        ) {
+          // The plan was previewed with different settings: require a new preview.
+          setPreview(null)
+          setPreviewPaths([])
+          setBanner({ kind: 'warn', text: t('previewStale') })
+          return
+        }
+        const seq = viewSeqRef.current
+        const isCurrent = () => mountedRef.current && seq === viewSeqRef.current && workspaceIdRef.current === id
         setBusy('sync')
         try {
-          const body = { workspaceId: id, direction: preview.direction, dryRun: false, deleteExtras: Boolean(formRef.current.manualDeleteExtras) }
+          const body = { workspaceId: id, direction: preview.direction, dryRun: false, deleteExtras: currentSettings.manualDeleteExtras }
           if (previewPaths.length > 0) body.paths = previewPaths
           const value = await api('sync', { method: 'POST', body })
-          if (!mountedRef.current) return
+          if (!isCurrent()) return
           const failed = new Set((value.result?.failed || []).map((item) => item.path))
           const appliedPaths = [
             ...new Set((value.plan?.actions || []).filter((action) => action.kind !== 'skip').map((action) => action.path)),
@@ -4568,13 +4612,13 @@ window.__ModuleLoader__.load({
           await refreshStatus()
           notifyChanged()
         } catch (error) {
-          if (!mountedRef.current) return
+          if (!isCurrent()) return
           const info = errInfo(error)
           setSyncTrouble({ message: displayError(t, info), code: info.code })
           showError(error)
           await refreshStatus()
         } finally {
-          if (mountedRef.current) setBusy('')
+          if (isCurrent()) setBusy('')
         }
       }
 
@@ -4735,18 +4779,20 @@ window.__ModuleLoader__.load({
       }
 
       const openFileDiff = async (entry) => {
+        const id = workspaceIdRef.current
+        if (!id) return
         setFileDiffEntry(entry)
         setFileDiffOpen(true)
         setFileDiffData(null)
         setFileDiffError(null)
         setFileDiffLoading(true)
         try {
-          const value = await api(`file-diff?workspaceId=${encodeURIComponent(workspaceIdRef.current)}&path=${encodeURIComponent(entry.path)}`)
-          if (mountedRef.current) setFileDiffData(value)
+          const value = await api(`file-diff?workspaceId=${encodeURIComponent(id)}&path=${encodeURIComponent(entry.path)}`)
+          if (mountedRef.current && workspaceIdRef.current === id) setFileDiffData(value)
         } catch (error) {
-          if (mountedRef.current) setFileDiffError(errInfo(error))
+          if (mountedRef.current && workspaceIdRef.current === id) setFileDiffError(errInfo(error))
         } finally {
-          if (mountedRef.current) setFileDiffLoading(false)
+          if (mountedRef.current && workspaceIdRef.current === id) setFileDiffLoading(false)
         }
       }
 
@@ -5066,12 +5112,31 @@ window.__ModuleLoader__.load({
       }
 
       const switchWorkspace = (nextId) => {
+        // Invalidate every in-flight workspace-scoped request and drop the
+        // previous workspace's derived state so nothing leaks across (D1).
+        viewSeqRef.current += 1
         setWorkspaceId(nextId)
         setTab('connection')
         setServerEditor(emptyServerEditor())
         setServerTestResult(null)
         setServerTestError(null)
         setSelectedPaths([])
+        setDiff(null)
+        setPreview(null)
+        setPreviewPaths([])
+        setSyncResult(null)
+        setSyncTrouble(null)
+        setBanner(null)
+        setBatchBusy('')
+        setBatchProgress(null)
+        setBatchFailures([])
+        setFileDiffOpen(false)
+        setFileDiffEntry(null)
+        setFileDiffData(null)
+        setFileDiffError(null)
+        setFileDiffBusy('')
+        setBrowseOpen(false)
+        setConfirmSpec(null)
       }
 
       const requestWorkspaceChange = async (nextId) => {

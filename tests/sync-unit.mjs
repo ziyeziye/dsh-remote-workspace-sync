@@ -9,7 +9,7 @@
  * Run: node tests/sync-unit.mjs
  */
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, readdir, rm, rmdir as removeDir, utimes, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, rmdir as removeDir, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
@@ -24,8 +24,10 @@ import {
   deleteLocalFile,
   writeLocalFile,
   isExcluded,
+  isReservedTempName,
   BACKUP_DIR_NAME,
   BACKUP_STAMP_RE,
+  RESERVED_TEMP_SUFFIX,
 } from '../lib/local.js'
 import { collectTrees, diffTrees, buildPlan, applyPlan, describePlan, pushSingleFile, backupStamp } from '../lib/sync.js'
 import { normalizeExcludes, normalizeConfig, defaultConfig, saveConfig, getConfig } from '../lib/store.js'
@@ -488,6 +490,178 @@ await setupFixtures()
   const zero = await cleanupLocalBackups(retentionRoot, 0)
   assert.deepEqual({ deleted: zero.deleted, kept: zero.kept }, { deleted: 0, kept: 0 })
   assert.deepEqual((await readdir(backupRoot)).sort(), remaining)
+}
+
+/* ------------------------------------------------------------------ */
+/* 12. A1: an incomplete scan must never plan or run deletes           */
+/* ------------------------------------------------------------------ */
+
+await setupFixtures()
+{
+  const current = await collectTrees({ localRoot, remote, excludes, maxEntries: 1000 })
+  assert.equal(current.incomplete, false, 'a complete walk must not be flagged incomplete')
+  const currentDiff = await diffTrees({ ...current, remote, localRoot })
+  for (const direction of ['push', 'pull']) {
+    const plan = buildPlan(currentDiff.entries, direction, { deleteExtras: true, backup: true, scanIncomplete: true })
+    assert.equal(plan.scanIncomplete, true, `${direction}: plan must record scanIncomplete`)
+    assert.equal(plan.summary.delete, 0, `${direction}: an incomplete scan must not delete files`)
+    assert.equal(plan.summary.rmdir, 0, `${direction}: an incomplete scan must not remove dirs`)
+    assert.equal(
+      plan.actions.some((action) => action.kind === 'delete' || action.kind === 'rmdir'),
+      false,
+      `${direction}: no destructive action may survive an incomplete scan`,
+    )
+    assert.ok(plan.summary.blockedDeletes >= 1, `${direction}: blocked deletes must be counted`)
+    const blocked = plan.actions.filter((action) => action.reason === 'scan-incomplete')
+    assert.equal(blocked.length, plan.summary.blockedDeletes, `${direction}: every blocked delete becomes a skip`)
+    assert.ok(blocked.every((action) => action.kind === 'skip'))
+    const zh = describePlan(plan, { lang: 'zh' })
+    assert.ok(zh.lines.some((line) => line.includes('阻止删除')), 'zh copy must explain blocked deletes')
+    const en = describePlan(plan, { lang: 'en' })
+    assert.ok(en.lines.some((line) => line.includes('blocked')), 'en copy must explain blocked deletes')
+  }
+  // Even when a plan is forced through, target-only files must survive.
+  const pushPlan = buildPlan(currentDiff.entries, 'push', { deleteExtras: true, backup: true, scanIncomplete: true })
+  const result = await applyPlan({ plan: pushPlan, remote, localRoot, remoteDir: '/srv/app' })
+  assert.ok(result.ok, `apply of a blocked plan must not fail: ${JSON.stringify(result.failed)}`)
+  assert.ok(result.blockedDeletes >= 1, 'applyPlan must surface blockedDeletes')
+  assert.equal(result.scanIncomplete, true)
+  assert.equal(await exists('remote-only.txt', remoteRoot), true, 'target-only file must survive an incomplete scan')
+  assert.equal(await exists('remote-dir/keep.txt', remoteRoot), true, 'target-only dir must survive an incomplete scan')
+}
+
+/* ------------------------------------------------------------------ */
+/* 13. A2: a failed backup blocks delete/overwrite (fail-closed)       */
+/* ------------------------------------------------------------------ */
+
+await setupFixtures()
+{
+  const recorder = fakeRemote(remoteRoot)
+  const realUnlink = recorder.unlink.bind(recorder)
+  const unlinked = []
+  recorder.unlink = async (rel, signal) => {
+    unlinked.push(rel)
+    return realUnlink(rel, signal)
+  }
+  recorder.backupFile = async () => {
+    throw new Error('模拟备份失败 EACCES')
+  }
+  const current = await collectTrees({ localRoot, remote: recorder, excludes, maxEntries: 1000 })
+  const currentDiff = await diffTrees({ ...current, remote: recorder, localRoot })
+  const plan = buildPlan(currentDiff.entries, 'push', { deleteExtras: true, backup: true })
+  assert.ok(plan.summary.delete >= 1, 'fixture must produce deletes')
+  assert.ok(plan.summary.overwrite >= 1, 'fixture must produce overwrites')
+  const result = await applyPlan({ plan, remote: recorder, localRoot, remoteDir: '/srv/app' })
+  assert.equal(result.ok, false, 'a backup failure must make the run not-ok')
+  assert.ok(
+    result.failed.some((item) => item.code === 'BACKUP_FAILED'),
+    `failure must carry code BACKUP_FAILED: ${JSON.stringify(result.failed)}`,
+  )
+  assert.equal(unlinked.length, 0, 'no delete may run after its backup failed')
+  assert.equal(await exists('remote-only.txt', remoteRoot), true, 'target-only file must survive a failed backup')
+  assert.equal(
+    await readFile(path.join(remoteRoot, 'conflict.txt'), 'utf8'),
+    'remote conflict!',
+    'overwrite target must keep its content when the backup fails',
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* 14. A2: pushSingleFile skips the write when its backup fails        */
+/* ------------------------------------------------------------------ */
+
+await setupFixtures()
+{
+  const recorder = fakeRemote(remoteRoot)
+  const realWrite = recorder.writeFile.bind(recorder)
+  let wrote = 0
+  recorder.writeFile = async (rel, data, signal) => {
+    wrote += 1
+    return realWrite(rel, data, signal)
+  }
+  recorder.backupFile = async () => {
+    throw new Error('磁盘已满')
+  }
+  const skipped = await pushSingleFile({ localRoot, rel: 'conflict.txt', remote: recorder, remoteDir: '/srv/app' })
+  assert.equal(skipped.action, 'skipped')
+  assert.equal(skipped.reason, 'backup-failed')
+  assert.equal(wrote, 0, 'the remote file must not be overwritten without a backup')
+  assert.equal(await readFile(path.join(remoteRoot, 'conflict.txt'), 'utf8'), 'remote conflict!')
+}
+
+/* ------------------------------------------------------------------ */
+/* 15. A3: local writes are atomic (temp file + rename)                */
+/* ------------------------------------------------------------------ */
+
+await setupFixtures()
+{
+  await writeFile(path.join(localRoot, 'atomic.txt'), 'old-content')
+  await writeLocalFile(localRoot, 'atomic.txt', Buffer.from('new-content'))
+  assert.equal(await readFile(path.join(localRoot, 'atomic.txt'), 'utf8'), 'new-content')
+  assert.deepEqual(
+    (await readdir(localRoot)).filter((name) => isReservedTempName(name)),
+    [],
+    'a successful write must leave no temp file behind',
+  )
+
+  // Replacing a directory is impossible; the old target and any sibling must
+  // survive untouched and the temp file must be cleaned up.
+  await mkdir(path.join(localRoot, 'blocked-target'), { recursive: true })
+  await writeFile(path.join(localRoot, 'blocked-target', 'keep.txt'), 'keep')
+  await assert.rejects(
+    writeLocalFile(localRoot, 'blocked-target', Buffer.from('x')),
+    (error) => {
+      assert.ok(error?.code, 'the underlying fs error must be preserved')
+      return true
+    },
+    'a write that cannot replace its target must reject',
+  )
+  assert.equal(await readFile(path.join(localRoot, 'blocked-target', 'keep.txt'), 'utf8'), 'keep')
+  assert.deepEqual(
+    (await readdir(localRoot)).filter((name) => isReservedTempName(name)),
+    [],
+    'a failed write must clean up its temp file',
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* 16. A1: walkers ignore in-flight atomic-write temp files            */
+/* ------------------------------------------------------------------ */
+
+await setupFixtures()
+{
+  const tempName = `half-written.txt${RESERVED_TEMP_SUFFIX}${process.pid}-abcdef`
+  await writeFile(path.join(localRoot, tempName), 'partial')
+  const walked = await walkLocalTree(localRoot, { excludes })
+  assert.equal(
+    [...walked.entries.keys()].some((rel) => isReservedTempName(rel)),
+    false,
+    'temp files must never show up in the tree diff',
+  )
+  assert.equal(walked.incomplete, false)
+  assert.equal(await exists(tempName, localRoot), true, 'the temp file itself is not deleted')
+}
+
+/* ------------------------------------------------------------------ */
+/* 17. A1: unreadable directories mark the local walk incomplete       */
+/* ------------------------------------------------------------------ */
+
+if (process.platform !== 'win32') {
+  await setupFixtures()
+  const locked = path.join(localRoot, 'locked-dir')
+  await mkdir(locked, { recursive: true })
+  await writeFile(path.join(locked, 'inner.txt'), 'x')
+  await chmod(locked, 0o000)
+  try {
+    const walked = await walkLocalTree(localRoot, { excludes })
+    assert.equal(walked.incomplete, true, 'an unreadable dir must flag the walk incomplete')
+    assert.ok(
+      walked.warnings.some((line) => line.includes('locked-dir')),
+      'the unreadable dir must be reported as a warning',
+    )
+  } finally {
+    await chmod(locked, 0o755).catch(() => {})
+  }
 }
 
 await rm(work, { recursive: true, force: true })

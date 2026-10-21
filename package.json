@@ -1,6 +1,6 @@
 {
   "name": "dsh-remote-workspace-sync",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "description": "Connect a DeepSeek Harness workspace to a remote server over SSH, compare and sync files, and let the agent operate the remote server.",
   "license": "MIT",
