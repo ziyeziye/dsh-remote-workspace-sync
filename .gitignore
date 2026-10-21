@@ -1,0 +1,13 @@
+node_modules/
+fixtures/.state/
+e2e/
+seed.txt
+.dsh-remote-sync-backup/
+*.log
+.DS_Store
+
+# Internal reconnaissance / verification notes (not part of the public repo)
+docs/host-api-notes.md
+docs/client-ui-notes.md
+docs/transport-notes.md
+docs/VERIFICATION.md

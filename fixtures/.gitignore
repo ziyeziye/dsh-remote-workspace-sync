@@ -1,0 +1,4 @@
+# generated fixture state (host keys, remote root, probe keys, pid files)
+.state/
+__pycache__/
+*.pyc

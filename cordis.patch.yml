@@ -1,0 +1,6 @@
+# Bundle patch for the Remote Workspace Sync plugin.
+# Inserts the Host half; the Client half is discovered from package.json `dsh.client`.
+- insert:
+    - id: remote-workspace-sync
+      name: 'dsh-remote-workspace-sync'
+      config: {}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Remote Workspace Sync",
+    "description": "Connect a workspace to a remote server over SSH, compare and sync changes in either direction, and let the agent operate remote files and commands."
+  }
+}

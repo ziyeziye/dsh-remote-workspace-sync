@@ -1,0 +1,56 @@
+{
+  "name": "dsh-remote-workspace-sync",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Connect a DeepSeek Harness workspace to a remote server over SSH, compare and sync files, and let the agent operate the remote server.",
+  "license": "MIT",
+  "author": "go-enols",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/go-enols/dsh-remote-workspace-sync.git"
+  },
+  "homepage": "https://github.com/go-enols/dsh-remote-workspace-sync#readme",
+  "bugs": {
+    "url": "https://github.com/go-enols/dsh-remote-workspace-sync/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "ssh",
+    "sftp",
+    "sync",
+    "remote-workspace"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "ssh2": "^1.17.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}
