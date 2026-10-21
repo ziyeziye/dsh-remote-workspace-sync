@@ -111,7 +111,7 @@ window.__ModuleLoader__.load({
         testFail: '连接失败',
         required: '请先选择服务器并填写远程文件夹。',
         formDirty: '有未保存的修改',
-        syncUsesSaved: '对比与同步使用已保存的配置；请先保存“连接配置”中的修改。',
+        syncUsesSaved: '对比与同步使用已保存的配置；请先在“工作区设置”中保存修改。',
         savedSecret: '已保存',
         compare: '对比差异',
         comparing: '对比中…',
@@ -261,6 +261,220 @@ window.__ModuleLoader__.load({
         perfLabel: '对比耗时 {total} ms（扫描 {scan} ms，远端 {method}）',
         mergeApplied: '合并结果已应用',
         closeDiff: '关闭',
+        dockLoading: '远程同步：读取状态…',
+        dockSyncing: '远程同步：同步中 {elapsed}',
+        dockComparing: '远程同步：对比中 {elapsed}',
+        dockAutoSyncFailed: '远程同步：自动同步失败 {count}',
+        dockAutoSyncStopped: '远程同步：自动同步未运行',
+        dockStartupFailed: '远程同步：启动检测失败',
+        dockAutoSyncOn: '远程同步：自动同步已开启',
+        dockLastSyncFailed: '远程同步：上次同步失败',
+        dockRetryHint: '点击查看详情',
+        phaseWaitingLock: '等待自动同步结束',
+        phaseConnect: '连接服务器',
+        phaseCompare: '扫描与对比',
+        phaseApply: '写入文件',
+        phaseCleanup: '收尾清理',
+        activeOperation: '正在执行',
+        activeOperationHint: 'Host 正在执行该操作；取消会在当前文件边界停下。',
+        elapsed: '已用 {elapsed}',
+        processedOf: '{processed} / {total}',
+        cancelOperation: '取消操作',
+        cancelling: '取消中…',
+        operationCancelled: '操作已取消',
+        operationCancelFailed: '取消失败：{message}',
+        noActiveOperation: '当前没有可取消的操作（可能刚刚结束）',
+        syncTrouble: '上次请求失败或超时：{message}',
+        syncTroubleHint: 'Host 可能仍在执行，请先重新对比确认结果，再决定是否重试。',
+        recompare: '重新对比',
+        staleConfirmDisabled: '请先重新对比后再确认同步',
+        partialResult: '已写入 {applied} 项，{failed} 项未完成',
+        abortedResult: '同步已中止：已写入 {applied} 项，{failed} 项未完成',
+        previewDescription: '同步计划说明',
+        previewActions: '将执行的动作（{count} 项）',
+        previewActionsMore: '还有 {count} 项未列出',
+        previewActionsToggle: '展开动作清单',
+        previewActionsCollapse: '收起动作清单',
+        actionCreate: '新增',
+        actionOverwrite: '覆盖',
+        actionDelete: '删除',
+        actionMkdir: '新建目录',
+        actionRmdir: '移除目录',
+        actionSkip: '跳过',
+        targetLocal: '本地',
+        targetRemote: '远程',
+        backupMark: '备份',
+        dangerMark: '危险',
+        deleteExtrasPushHint: '推送时：删除远程端多出（本地不存在）的文件。',
+        deleteExtrasPullHint: '拉取时：删除本地多出（远程不存在）的文件。',
+        deleteExtrasConfirmTitle: '开启“删除多余文件”？',
+        deleteExtrasConfirmBody: '开启后，推送会删除远程多出的文件，拉取会删除本地多出的文件；未开启备份时不可恢复，可随时关闭。',
+        kindDirs: '目录差异',
+        totalEntries: '共 {count} 条',
+        typeMismatchWhy: '类型冲突：同一路径在本地与远程一边是文件、一边是目录，无法逐文件处理。',
+        typeMismatchAction: '只能整文件处理或排除该路径',
+        filteredHidden: '另有 {count} 条被当前筛选隐藏',
+        notLoadedHint: '另有 {count} 条未加载',
+        selectFilteredHint: '全选只作用于当前筛选结果',
+        planCardsTitle: '两种方向的同步计划',
+        planPushTitle: '推送（本地 → 远程）',
+        planPullTitle: '拉取（远程 → 本地）',
+        warningsTitle: '对比警告（{count}）',
+        warningsToggle: '查看警告',
+        batchAcceptConfirmTitle: '接受选中项？',
+        batchAcceptConfirmLocal: '将用本地版本覆盖或删除远程端对应文件（{count} 项）。',
+        batchAcceptConfirmRemote: '将用远程版本覆盖或删除本地端对应文件（{count} 项）。',
+        batchAcceptHidden: '其中 {count} 项被当前筛选隐藏，仍会被处理。',
+        batchAcceptBackupOn: '已开启同步前备份，覆盖/删除前会备份。',
+        batchAcceptBackupOff: '未开启备份：覆盖/删除不可恢复。',
+        batchAcceptProgress: '批量处理中… {done}/{total}',
+        batchAcceptSkipped: 'Host 跳过了 {count} 项（超出单批上限或类型冲突）',
+        batchFailures: '{count} 项失败',
+        showDetails: '展开详情',
+        hideDetails: '收起详情',
+        excludeEditorHint: '不含“/”的规则按路径任意一段匹配（如 data 会排除整个 data 目录）；含“/”的规则按相对路径匹配。',
+        excludeAddPlaceholder: '输入规则后回车添加，例如 data 或 logs/*.log',
+        excludeAdd: '添加',
+        excludeRemove: '移除规则 {name}',
+        excludeRedundant: '{count} 条规则已被父目录规则覆盖',
+        excludeCleanRedundant: '清理冗余规则',
+        excludeLimitWarn: '排除规则已接近上限（{count}/200），继续添加可能被截断。',
+        excludeLimitReached: '排除规则已达上限（200 条），请先删除部分规则。',
+        excludesTruncated: '排除规则超过 200 条，Host 已截断；请在“工作区设置”中清理冗余规则后重新保存。',
+        excludeSourceManual: '手动',
+        excludeSourceRow: '行排除',
+        excludeSourceGitignore: 'gitignore',
+        excludeDraftRedundant: '该规则已被「{name}」覆盖，可不必添加',
+        excludeNormalized: '反斜杠会自动转换为“/”，行尾“/”会被去掉；不支持“!”取反或注释语法。',
+        excludeKindDir: '目录',
+        excludeKindGlob: '通配',
+        excludeKindSegment: '名称',
+        importGitignore: '导入 .gitignore',
+        gitignoreTitle: '导入 .gitignore 规则',
+        gitignoreMissing: '工作区根目录没有 .gitignore 文件',
+        gitignorePatterns: '将导入 {count} 条规则',
+        gitignoreSkipped: '{count} 行不被支持（取反/注释/空行）',
+        gitignoreMerged: '已导入 {count} 条规则',
+        gitignoreNoneToAdd: '没有新的规则可导入',
+        manualDeleteExtras: '手动同步默认删除多余文件',
+        manualDeleteExtrasHint: '作为手动同步与 AI 同步的默认值；同步预览里仍可临时覆盖。默认关闭。',
+        startupCheck: '会话启动时检测差异',
+        startupCheckHint: '开启后新会话启动时对比一次本地与远程并给出提示；关闭可避免打扰。',
+        backupKeep: '备份保留数量',
+        backupKeepHint: '每个工作区保留最近 N 个备份批次（0 = 不自动清理，最大 500）。',
+        maxEntries: '扫描条目上限',
+        maxEntriesHint: '单次对比最多扫描的条目数（100–200000）。过大可能变慢，过小可能漏项。',
+        advancedTitle: '高级与危险选项',
+        allowExecRisk: '风险：开启后 AI 可以在远程服务器执行任意 shell 命令（以登录用户身份），没有沙箱。仅在需要时开启。',
+        autoSaveDisabledHint: '需先选择服务器并填写远程目录，修改才会自动保存。',
+        autoSavePending: '修改后约 1 秒自动保存',
+        saveFailed: '保存失败：{message}',
+        globalSaved: '配置已保存 {time}',
+        globalSaving: '配置保存中…',
+        globalDirty: '有未保存的修改',
+        globalSaveError: '保存失败',
+        stepServers: '服务器',
+        stepRemoteDir: '远程目录',
+        stepSync: '对比同步',
+        stepNoServer: '先添加并选择服务器',
+        stepNoRemoteDir: '选择远程目录并保存',
+        stepReady: '可以对比与同步',
+        unsavedTitle: '有未保存的修改',
+        unsavedBody: '当前修改尚未保存，关闭后可能丢失。要先保存吗？',
+        saveAndClose: '保存并关闭',
+        discardChanges: '放弃修改',
+        keepEditing: '继续编辑',
+        refreshConfirmTitle: '重新读取配置？',
+        refreshConfirmBody: '重新读取会用磁盘上的配置覆盖当前未保存的修改。',
+        refreshConfirm: '重新读取',
+        serverDeleteConfirmTitle: '删除服务器配置？',
+        serverDeleteConfirmBody: '将删除服务器“{name}”。若仍有工作区引用它，Host 会拒绝删除。',
+        deleteConfirm: '删除',
+        testChecklist: '连接检查',
+        checkSsh: 'SSH / SFTP',
+        checkDir: '远程目录存在',
+        checkWritable: '目录可写',
+        checkUnknown: '未知（未测试）',
+        checkPass: '通过',
+        checkFail: '未通过',
+        retryTest: '重新测试',
+        testOkDirMissing: '连接成功，但远程目录不存在：可以立即创建，或重新选择目录。',
+        testOkNotWritable: '连接成功，但目录不可写：请检查目录权限或更换目录。',
+        testOkAll: '连接成功，目录存在且可写。',
+        newFolder: '新建文件夹',
+        newFolderPlaceholder: '文件夹名称',
+        createFolder: '创建',
+        folderCreated: '已创建并进入文件夹',
+        folderNameInvalid: '请输入合法的文件夹名称（不能包含 / 或以 .. 开头）',
+        lastSyncTitle: '最近一次手动同步',
+        lastSyncOk: '成功',
+        lastSyncFailed: '有失败项',
+        lastSyncAborted: '已中止',
+        lastAutoSyncErrors: '失败明细',
+        lastAutoSyncAt: '时间 {time}',
+        lastAutoSyncPending: '待处理 {count}',
+        activityAt: '{time}',
+        watcherStopped: '自动同步已开启，但监听未在运行',
+        watcherStoppedHint: '本地变更不会被自动推送。请重新保存配置或重启 Host 后再试。',
+        connectionOnDemand: '按需连接（上次使用 {time}）',
+        connectionNeverUsed: '按需连接（尚未使用）',
+        startupCheckTitle: '启动检测',
+        startupCheckOk: '通过（{compared} 条）',
+        startupCheckFailed: '失败',
+        startupCheckCancelled: '已取消',
+        startupCheckAt: '时间 {time} · 耗时 {duration}',
+        startupCheckNever: '尚未检测',
+        wholeFileGroup: '① 整文件采用',
+        hunkGroup: '② 逐块合并',
+        miscGroup: '③ 其他',
+        wholeFileConfirmTitle: '整文件采用？',
+        wholeFileConfirmPush: '将用本地版本覆盖远程文件：{path}（1 个文件）。',
+        wholeFileConfirmPull: '将用远程版本覆盖本地文件：{path}（1 个文件）。',
+        wholeFileConfirmDelete: '源端文件不存在：该操作会删除目标端文件 {path}，不可恢复（未开启备份时）。',
+        mergeConfirmTitle: '应用合并结果？',
+        mergeConfirmBoth: '将同时写入本地与远程：{path}（覆盖 2 个文件）。',
+        mergeConfirmOne: '将写入{side}端：{path}（覆盖 1 个文件）。',
+        mergeBackupOn: '写入前会备份目标文件。',
+        mergeBackupOff: '未开启备份：写入不可恢复。',
+        applyToBoth: '本地+远程',
+        applyToLocal: '本地',
+        applyToRemote: '远程',
+        actionOverwriteRemote: '覆盖远程',
+        actionOverwriteLocal: '覆盖本地',
+        actionCreateRemote: '新建远程',
+        actionCreateLocal: '新建本地',
+        actionDeleteRemote: '删除远程',
+        actionDeleteLocal: '删除本地',
+        actionMergeBoth: '写入本地+远程',
+        actionMergeLocal: '写入本地',
+        actionMergeRemote: '写入远程',
+        hunkHeader: '@@ 本地 {local} / 远程 {remote}',
+        jumpToUnresolved: '定位未决块',
+        unresolvedLocateHint: '点击可滚动到第一个未决块',
+        binaryFallback: '二进制文件无法逐行合并，可用“整文件采用”或用“排除”跳过。',
+        tooLargeFallback: '文件超过 {size}，未生成文本差异；可用“整文件采用”或“排除”。',
+        dirFallback: '目录/类型冲突无法逐块合并；可用完整同步或“排除”。',
+        fileDiffBackupOn: '备份已开启：写入前会备份目标文件。',
+        fileDiffBackupOff: '备份未开启：写入不可恢复。',
+        lastDiffAt: '对比于 {time}',
+        diffAt: '对比时间 {time}',
+        fetchFailed: '无法连接 Host：{message}',
+        unauthorized: 'Host 拒绝了请求（未授权）',
+        requestFailed: '请求失败：{message}',
+        confirmAction: '确认',
+        closeDialog: '关闭对话框',
+        selectAllFiltered: '全选当前筛选结果',
+        unselectAllFiltered: '取消全选筛选结果',
+        diffLimitNote: '最多加载 2000 条差异',
+        batchAcceptHint: '“接受”会立即逐文件写入，建议先确认；推送/拉取选中则先预览。',
+        noActionPreview: '该方向没有需要执行的动作。',
+        dockActiveUnknown: '远程同步：执行中…',
+        autoSyncBadge: '自动同步',
+        filterScope: '在全部 {total} 条中筛选',
+        autoSyncHealthOff: '自动同步：关闭',
+        autoSyncHealthActive: '自动同步：监听中',
+        autoSyncHealthDegraded: '自动同步：有失败',
+        autoSyncHealthStopped: '自动同步：监听已停止',
       },
       en: {
         nav: 'Remote Sync',
@@ -362,7 +576,7 @@ window.__ModuleLoader__.load({
         testFail: 'Connection failed',
         required: 'Select a server and fill in the remote folder.',
         formDirty: 'Unsaved changes',
-        syncUsesSaved: 'Compare and sync use the saved configuration; save your Connection changes first.',
+        syncUsesSaved: 'Compare and sync use the saved configuration; save your Workspace changes first.',
         savedSecret: 'saved',
         compare: 'Compare',
         comparing: 'Comparing…',
@@ -512,6 +726,220 @@ window.__ModuleLoader__.load({
         perfLabel: 'Compared in {total} ms (scan {scan} ms, remote {method})',
         mergeApplied: 'Merge result applied',
         closeDiff: 'Close',
+        dockLoading: 'Remote sync: reading status…',
+        dockSyncing: 'Remote sync: syncing {elapsed}',
+        dockComparing: 'Remote sync: comparing {elapsed}',
+        dockAutoSyncFailed: 'Remote sync: auto-sync failed ({count})',
+        dockAutoSyncStopped: 'Remote sync: auto-sync not running',
+        dockStartupFailed: 'Remote sync: startup check failed',
+        dockAutoSyncOn: 'Remote sync: auto-sync on',
+        dockLastSyncFailed: 'Remote sync: last sync failed',
+        dockRetryHint: 'Click for details',
+        phaseWaitingLock: 'Waiting for auto-sync',
+        phaseConnect: 'Connecting',
+        phaseCompare: 'Scanning & comparing',
+        phaseApply: 'Writing files',
+        phaseCleanup: 'Cleaning up',
+        activeOperation: 'Running',
+        activeOperationHint: 'The Host is running this operation; cancel stops it at the current file boundary.',
+        elapsed: 'elapsed {elapsed}',
+        processedOf: '{processed} / {total}',
+        cancelOperation: 'Cancel operation',
+        cancelling: 'Cancelling…',
+        operationCancelled: 'Operation cancelled',
+        operationCancelFailed: 'Cancel failed: {message}',
+        noActiveOperation: 'Nothing to cancel right now (it may have just finished)',
+        syncTrouble: 'Last request failed or timed out: {message}',
+        syncTroubleHint: 'The Host may still be running. Re-compare first to confirm the result, then decide whether to retry.',
+        recompare: 'Re-compare',
+        staleConfirmDisabled: 'Re-compare before confirming another sync',
+        partialResult: 'Wrote {applied} item(s), {failed} unfinished',
+        abortedResult: 'Sync aborted: wrote {applied} item(s), {failed} unfinished',
+        previewDescription: 'Sync plan',
+        previewActions: 'Actions to run ({count})',
+        previewActionsMore: '{count} more not listed',
+        previewActionsToggle: 'Show action list',
+        previewActionsCollapse: 'Hide action list',
+        actionCreate: 'create',
+        actionOverwrite: 'overwrite',
+        actionDelete: 'delete',
+        actionMkdir: 'mkdir',
+        actionRmdir: 'rmdir',
+        actionSkip: 'skip',
+        targetLocal: 'local',
+        targetRemote: 'remote',
+        backupMark: 'backup',
+        dangerMark: 'danger',
+        deleteExtrasPushHint: 'Push: delete remote files that do not exist locally.',
+        deleteExtrasPullHint: 'Pull: delete local files that do not exist remotely.',
+        deleteExtrasConfirmTitle: 'Enable "delete extra files"?',
+        deleteExtrasConfirmBody: 'When on, pushing deletes extra remote files and pulling deletes extra local files; this cannot be undone without backup. You can turn it off anytime.',
+        kindDirs: 'Directory diffs',
+        totalEntries: '{count} total',
+        typeMismatchWhy: 'Type conflict: the same path is a file on one side and a directory on the other, so per-file actions are not possible.',
+        typeMismatchAction: 'Use a full sync or exclude this path',
+        filteredHidden: '{count} more hidden by the current filter',
+        notLoadedHint: '{count} more not loaded',
+        selectFilteredHint: 'Select-all applies to the filtered results only',
+        planCardsTitle: 'Sync plans for both directions',
+        planPushTitle: 'Push (local → remote)',
+        planPullTitle: 'Pull (remote → local)',
+        warningsTitle: 'Comparison warnings ({count})',
+        warningsToggle: 'Show warnings',
+        batchAcceptConfirmTitle: 'Accept selected items?',
+        batchAcceptConfirmLocal: 'Overwrite or delete the matching remote files with the local version ({count} item(s)).',
+        batchAcceptConfirmRemote: 'Overwrite or delete the matching local files with the remote version ({count} item(s)).',
+        batchAcceptHidden: '{count} of them are hidden by the current filter and will still be processed.',
+        batchAcceptBackupOn: 'Backup is on; target files are backed up before overwrite/delete.',
+        batchAcceptBackupOff: 'Backup is off: overwrites and deletions cannot be undone.',
+        batchAcceptProgress: 'Batch working… {done}/{total}',
+        batchAcceptSkipped: 'The Host skipped {count} item(s) (batch limit or type conflicts)',
+        batchFailures: '{count} failed',
+        showDetails: 'Show details',
+        hideDetails: 'Hide details',
+        excludeEditorHint: 'A rule without "/" matches any path segment (so "data" excludes the whole data directory); a rule with "/" matches a relative path.',
+        excludeAddPlaceholder: 'Type a rule and press Enter, e.g. data or logs/*.log',
+        excludeAdd: 'Add',
+        excludeRemove: 'Remove rule {name}',
+        excludeRedundant: '{count} rule(s) already covered by a parent directory rule',
+        excludeCleanRedundant: 'Remove redundant rules',
+        excludeLimitWarn: 'Exclude rules are near the limit ({count}/200); further additions may be truncated.',
+        excludeLimitReached: 'Exclude rules reached the limit (200); remove some rules first.',
+        excludesTruncated: 'More than 200 exclude rules were truncated by the Host; clean up redundant rules under Workspace and save again.',
+        excludeSourceManual: 'manual',
+        excludeSourceRow: 'row',
+        excludeSourceGitignore: 'gitignore',
+        excludeDraftRedundant: 'Already covered by "{name}"; no need to add it',
+        excludeNormalized: 'Backslashes become "/" and trailing "/" is dropped; "!" negation and comments are not supported.',
+        excludeKindDir: 'dir',
+        excludeKindGlob: 'glob',
+        excludeKindSegment: 'name',
+        importGitignore: 'Import .gitignore',
+        gitignoreTitle: 'Import .gitignore rules',
+        gitignoreMissing: 'The workspace root has no .gitignore file',
+        gitignorePatterns: '{count} rule(s) will be imported',
+        gitignoreSkipped: '{count} line(s) unsupported (negation/comment/blank)',
+        gitignoreMerged: 'Imported {count} rule(s)',
+        gitignoreNoneToAdd: 'No new rules to import',
+        manualDeleteExtras: 'Delete extra files by default for manual sync',
+        manualDeleteExtrasHint: 'Default for manual and AI syncs; the sync preview can still override it. Off by default.',
+        startupCheck: 'Check differences at session start',
+        startupCheckHint: 'Compare local and remote once when a new session starts and show a notice; disable to avoid interruptions.',
+        backupKeep: 'Backups to keep',
+        backupKeepHint: 'Keep the last N backup batches per workspace (0 = no automatic cleanup, max 500).',
+        maxEntries: 'Scan entry limit',
+        maxEntriesHint: 'Maximum entries scanned per comparison (100–200000). Too large is slow; too small may miss entries.',
+        advancedTitle: 'Advanced & dangerous options',
+        allowExecRisk: 'Risk: when on, the agent can run arbitrary shell commands on the remote server as the login user, with no sandbox. Enable only when needed.',
+        autoSaveDisabledHint: 'Select a server and remote directory first; changes are not auto-saved until then.',
+        autoSavePending: 'Changes auto-save in about 1 second',
+        saveFailed: 'Save failed: {message}',
+        globalSaved: 'Configuration saved at {time}',
+        globalSaving: 'Saving configuration…',
+        globalDirty: 'Unsaved changes',
+        globalSaveError: 'Save failed',
+        stepServers: 'Server',
+        stepRemoteDir: 'Remote directory',
+        stepSync: 'Compare & sync',
+        stepNoServer: 'Add and select a server first',
+        stepNoRemoteDir: 'Pick a remote directory and save',
+        stepReady: 'Ready to compare and sync',
+        unsavedTitle: 'Unsaved changes',
+        unsavedBody: 'Changes have not been saved and may be lost on close. Save first?',
+        saveAndClose: 'Save and close',
+        discardChanges: 'Discard changes',
+        keepEditing: 'Keep editing',
+        refreshConfirmTitle: 'Reload configuration?',
+        refreshConfirmBody: 'Reloading overwrites unsaved changes with the configuration on disk.',
+        refreshConfirm: 'Reload',
+        serverDeleteConfirmTitle: 'Delete server profile?',
+        serverDeleteConfirmBody: 'Server "{name}" will be deleted. The Host refuses if any workspace still uses it.',
+        deleteConfirm: 'Delete',
+        testChecklist: 'Connection checks',
+        checkSsh: 'SSH / SFTP',
+        checkDir: 'Remote directory exists',
+        checkWritable: 'Directory writable',
+        checkUnknown: 'Unknown (not tested)',
+        checkPass: 'Pass',
+        checkFail: 'Fail',
+        retryTest: 'Test again',
+        testOkDirMissing: 'Connected, but the remote directory does not exist: create it now or pick another directory.',
+        testOkNotWritable: 'Connected, but the directory is not writable: check permissions or pick another directory.',
+        testOkAll: 'Connected; the directory exists and is writable.',
+        newFolder: 'New folder',
+        newFolderPlaceholder: 'Folder name',
+        createFolder: 'Create',
+        folderCreated: 'Folder created and opened',
+        folderNameInvalid: 'Enter a valid folder name (no "/" and not starting with "..")',
+        lastSyncTitle: 'Last manual sync',
+        lastSyncOk: 'Succeeded',
+        lastSyncFailed: 'Some items failed',
+        lastSyncAborted: 'Aborted',
+        lastAutoSyncErrors: 'Failure details',
+        lastAutoSyncAt: 'at {time}',
+        lastAutoSyncPending: '{count} pending',
+        activityAt: '{time}',
+        watcherStopped: 'Auto-sync is on but the watcher is not running',
+        watcherStoppedHint: 'Local changes will not be pushed automatically. Re-save the configuration or restart the Host.',
+        connectionOnDemand: 'On-demand connection (last used {time})',
+        connectionNeverUsed: 'On-demand connection (never used)',
+        startupCheckTitle: 'Startup check',
+        startupCheckOk: 'Passed ({compared} entries)',
+        startupCheckFailed: 'Failed',
+        startupCheckCancelled: 'Cancelled',
+        startupCheckAt: 'at {time} · took {duration}',
+        startupCheckNever: 'Not checked yet',
+        wholeFileGroup: '① Whole file',
+        hunkGroup: '② Merge hunks',
+        miscGroup: '③ Other',
+        wholeFileConfirmTitle: 'Accept the whole file?',
+        wholeFileConfirmPush: 'The local version will overwrite the remote file: {path} (1 file).',
+        wholeFileConfirmPull: 'The remote version will overwrite the local file: {path} (1 file).',
+        wholeFileConfirmDelete: 'The source file does not exist: this deletes the target file {path}; it cannot be undone without backup.',
+        mergeConfirmTitle: 'Apply the merge result?',
+        mergeConfirmBoth: 'Both sides will be written: {path} (2 files overwritten).',
+        mergeConfirmOne: 'The {side} side will be written: {path} (1 file overwritten).',
+        mergeBackupOn: 'Target files are backed up before writing.',
+        mergeBackupOff: 'Backup is off: writes cannot be undone.',
+        applyToBoth: 'local+remote',
+        applyToLocal: 'local',
+        applyToRemote: 'remote',
+        actionOverwriteRemote: 'overwrite remote',
+        actionOverwriteLocal: 'overwrite local',
+        actionCreateRemote: 'create remote',
+        actionCreateLocal: 'create local',
+        actionDeleteRemote: 'delete remote',
+        actionDeleteLocal: 'delete local',
+        actionMergeBoth: 'write local+remote',
+        actionMergeLocal: 'write local',
+        actionMergeRemote: 'write remote',
+        hunkHeader: '@@ local {local} / remote {remote}',
+        jumpToUnresolved: 'Jump to unresolved',
+        unresolvedLocateHint: 'Click to scroll to the first unresolved hunk',
+        binaryFallback: 'Binary files cannot be merged line by line; use "accept whole file" or "exclude".',
+        tooLargeFallback: 'File exceeds {size}, so no text diff was generated; use "accept whole file" or "exclude".',
+        dirFallback: 'Directories/type conflicts cannot be merged by hunk; use a full sync or "exclude".',
+        fileDiffBackupOn: 'Backup is on: target files are backed up before writing.',
+        fileDiffBackupOff: 'Backup is off: writes cannot be undone.',
+        lastDiffAt: 'Compared at {time}',
+        diffAt: 'Compared at {time}',
+        fetchFailed: 'Cannot reach the Host: {message}',
+        unauthorized: 'The Host rejected the request (unauthorized)',
+        requestFailed: 'Request failed: {message}',
+        confirmAction: 'Confirm',
+        closeDialog: 'Close dialog',
+        selectAllFiltered: 'Select filtered results',
+        unselectAllFiltered: 'Unselect filtered results',
+        diffLimitNote: 'Loads up to 2000 differences',
+        batchAcceptHint: '"Accept" writes files immediately one by one; consider confirming first. Push/pull selected previews first.',
+        noActionPreview: 'Nothing to do in this direction.',
+        dockActiveUnknown: 'Remote sync: running…',
+        autoSyncBadge: 'auto-sync',
+        filterScope: 'Filtering within all {total} entries',
+        autoSyncHealthOff: 'Auto-sync: off',
+        autoSyncHealthActive: 'Auto-sync: watching',
+        autoSyncHealthDegraded: 'Auto-sync: has failures',
+        autoSyncHealthStopped: 'Auto-sync: watcher stopped',
       },
     }
 
@@ -649,6 +1077,71 @@ window.__ModuleLoader__.load({
       '.rws-footer:hover{background:var(--rws-hover)}',
       '.rws-footer-icon{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 auto}',
       '.rws-footer-rail{width:28px;height:28px;justify-content:center;padding:0}',
+      '.rws-banner-warn{border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary)}',
+      '.rws-banner .rws-banner-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:0 0 auto}',
+      '.rws-sticky{border:.5px solid var(--dsw-alias-state-error-primary);border-left-width:3px;border-radius:var(--rws-radius);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,var(--dsw-alias-bg-layer-1));padding:10px 12px;margin:10px 0;position:sticky;top:0;z-index:3}',
+      '.rws-sticky .rws-label{color:var(--dsw-alias-state-error-primary)}',
+      '.rws-progress{height:6px;border-radius:999px;background:var(--rws-border);overflow:hidden;margin:6px 0}',
+      '.rws-progress-fill{height:100%;border-radius:999px;background:var(--dsw-alias-brand-primary);transition:width .3s ease}',
+      '.rws-progress-fill-warn{background:var(--dsw-alias-state-warn-primary)}',
+      '.rws-active-card{border:.5px solid var(--dsw-alias-brand-primary);border-radius:var(--rws-radius);background:var(--dsw-alias-bg-layer-1);padding:10px 12px;margin:8px 0}',
+      '.rws-active-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}',
+      '.rws-steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}',
+      '.rws-step{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:.5px solid var(--rws-border);background:transparent;color:var(--rws-muted);font:inherit;font-size:12px;cursor:pointer}',
+      '.rws-step:hover{background:var(--rws-hover)}',
+      '.rws-step-done{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary)}',
+      '.rws-step-active{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)}',
+      '.rws-step-index{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:999px;border:.5px solid currentColor;font-size:10px;line-height:1}',
+      '.rws-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}',
+      '.rws-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 4px 3px 8px;border-radius:999px;border:.5px solid var(--rws-border);background:var(--dsw-alias-bg-layer-1);font-size:12px}',
+      '.rws-chip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--rws-code-font)}',
+      '.rws-chip-badge{font-size:10px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--rws-muted)}',
+      '.rws-chip-warn{border-color:var(--dsw-alias-state-warn-primary)}',
+      '.rws-chip-x{border:0;background:transparent;color:var(--rws-muted);cursor:pointer;font:inherit;font-size:13px;line-height:1;padding:0 4px;border-radius:999px}',
+      '.rws-chip-x:hover{background:var(--rws-hover);color:var(--dsw-alias-label-primary)}',
+      '.rws-check-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}',
+      '.rws-check-row{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:18px}',
+      '.rws-check-mark{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:999px;font-size:10px;border:.5px solid currentColor}',
+      '.rws-check-ok{color:var(--dsw-alias-state-success-primary)}',
+      '.rws-check-fail{color:var(--dsw-alias-state-error-primary)}',
+      '.rws-check-unknown{color:var(--rws-muted)}',
+      '.rws-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:8px 0}',
+      '.rws-plan-card{border:.5px solid var(--rws-border);border-radius:var(--rws-radius);background:var(--dsw-alias-bg-layer-1);padding:10px 12px;min-width:0}',
+      '.rws-plan-card .rws-plan-lines{margin:6px 0 0;padding-left:16px;font-size:12px;line-height:18px;color:var(--rws-muted)}',
+      '.rws-action-list{max-height:320px;overflow:auto;border:.5px solid var(--rws-border);border-radius:var(--rws-radius);margin:8px 0;background:var(--rws-bg)}',
+      '.rws-action-row{display:flex;gap:8px;align-items:center;padding:4px 8px;border-bottom:.5px solid var(--rws-border);font-size:12px;line-height:17px}',
+      '.rws-action-row:last-child{border-bottom:0}',
+      '.rws-action-kind{flex:0 0 auto;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--dsw-alias-bg-layer-2);color:var(--rws-muted)}',
+      '.rws-action-kind-danger{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent)}',
+      '.rws-action-kind-warn{color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%,transparent)}',
+      '.rws-action-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--rws-code-font)}',
+      '.rws-action-meta{flex:0 0 auto;color:var(--rws-muted);font-size:11px}',
+      '.rws-danger-text{color:var(--dsw-alias-state-error-primary)}',
+      '.rws-warn-text{color:var(--dsw-alias-state-warn-primary)}',
+      '.rws-muted-text{color:var(--rws-muted)}',
+      '.rws-link-btn{border:0;background:transparent;color:var(--rws-brand);font:inherit;font-size:12px;cursor:pointer;padding:0;text-decoration:underline}',
+      '.rws-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;padding:8px 0 10px;border-bottom:.5px solid var(--rws-border)}',
+      '.rws-toolbar-group{display:flex;flex-direction:column;gap:5px;padding:0 10px 0 0;border-right:.5px solid var(--rws-border)}',
+      '.rws-toolbar-group:last-child{border-right:0}',
+      '.rws-toolbar-group-title{font-size:11px;color:var(--rws-muted);letter-spacing:.02em}',
+      '.rws-toolbar-group-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
+      '.rws-btn-danger-outline{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}',
+      '.rws-btn-warn-outline{border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary)}',
+      '.rws-overlay-confirm{z-index:1004}',
+      '.rws-confirm{width:min(520px,100%)}',
+      '.rws-confirm-body{font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);padding:10px 0 2px}',
+      '.rws-confirm-hint{font-size:12px;line-height:18px;color:var(--rws-muted);margin-top:8px}',
+      '.rws-import-list{max-height:320px;overflow:auto;border:.5px solid var(--rws-border);border-radius:var(--rws-radius);margin:8px 0;background:var(--rws-bg)}',
+      '.rws-import-row{padding:4px 10px;border-bottom:.5px solid var(--rws-border);font-size:12px;font-family:var(--rws-code-font);word-break:break-all}',
+      '.rws-import-row:last-child{border-bottom:0}',
+      '.rws-advanced{border:.5px solid var(--dsw-alias-state-warn-primary);border-radius:var(--rws-radius);padding:4px 12px;margin:10px 0}',
+      '.rws-advanced-title{font-size:12px;font-weight:600;color:var(--dsw-alias-state-warn-primary);padding:8px 0 0}',
+      '.rws-risk{font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary);padding:4px 0 0}',
+      '.rws-dock-dot-busy{background:var(--dsw-alias-brand-primary);animation:rws-pulse 1.4s ease-in-out infinite}',
+      '@keyframes rws-pulse{0%,100%{opacity:1}50%{opacity:.35}}',
+      '.rws-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}',
+      '.rws-filter-note{font-size:11px;color:var(--rws-muted)}',
+      '.rws-time{color:var(--rws-muted);font-size:11px}',
     ].join('\n')
 
     function ensureStyle() {
@@ -693,7 +1186,7 @@ window.__ModuleLoader__.load({
         })
       } catch (error) {
         if (error?.name === 'AbortError') throw error
-        throw new ApiError(`无法连接 Host：${error?.message || error}`, 'FETCH_FAILED')
+        throw new ApiError(error?.message || String(error), 'FETCH_FAILED')
       }
       const text = await response.text()
       let payload
@@ -703,7 +1196,7 @@ window.__ModuleLoader__.load({
         payload = undefined
       }
       if (response.status === 401 || response.status === 403) {
-        throw new ApiError('Host 拒绝了请求（未授权）', 'UNAUTHORIZED')
+        throw new ApiError('HTTP 401/403', 'UNAUTHORIZED')
       }
       if (payload && payload.ok === false) {
         const err = payload.error || {}
@@ -748,7 +1241,7 @@ window.__ModuleLoader__.load({
     /* shared module store (panel open state)                           */
     /* ---------------------------------------------------------------- */
 
-    let snapshot = { open: false, workspaceId: undefined, sessionId: undefined, seq: 0 }
+    let snapshot = { open: false, workspaceId: undefined, sessionId: undefined, tab: undefined, seq: 0 }
     const listeners = new Set()
     const store = {
       getSnapshot: () => snapshot,
@@ -804,6 +1297,273 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function formatDateTime(timestamp) {
+      if (!timestamp) return ''
+      try {
+        return new Date(timestamp).toLocaleString()
+      } catch {
+        return ''
+      }
+    }
+
+    /** mm:ss since a timestamp; empty string when no timestamp. */
+    function formatDuration(startedAt, now = Date.now()) {
+      if (!startedAt) return '00:00'
+      let seconds = Math.max(0, Math.round((now - startedAt) / 1000))
+      if (seconds > 99 * 60) seconds = 99 * 60
+      const minutes = Math.floor(seconds / 60)
+      const rest = seconds % 60
+      return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
+    }
+
+    function formatDurationMs(ms) {
+      const value = Number(ms) || 0
+      if (value < 1000) return `${Math.round(value)} ms`
+      return `${(value / 1000).toFixed(1)} s`
+    }
+
+    /** Ticks once per second while `startedAt` is set; returns elapsed mm:ss. */
+    function useElapsed(startedAt) {
+      const [now, setNow] = useState(Date.now())
+      useEffect(() => {
+        if (!startedAt) return undefined
+        setNow(Date.now())
+        const timer = window.setInterval(() => setNow(Date.now()), 1000)
+        return () => window.clearInterval(timer)
+      }, [startedAt])
+      return startedAt ? formatDuration(startedAt, now) : ''
+    }
+
+    function useNowTicker(active) {
+      const [now, setNow] = useState(Date.now())
+      useEffect(() => {
+        if (!active) return undefined
+        const timer = window.setInterval(() => setNow(Date.now()), 1000)
+        return () => window.clearInterval(timer)
+      }, [active])
+      return now
+    }
+
+    function clampInt(value, min, max, fallback) {
+      const number = Number(value)
+      if (!Number.isFinite(number)) return fallback
+      return Math.min(max, Math.max(min, Math.round(number)))
+    }
+
+    function isDirEntry(entry) {
+      return Boolean(
+        entry && (String(entry.kind).endsWith('-dir') || entry.localType === 'dir' || entry.remoteType === 'dir'),
+      )
+    }
+
+    function entrySizeLabel(entry) {
+      if (isDirEntry(entry)) return '—'
+      const size = entry.localSize ?? entry.remoteSize
+      return typeof size === 'number' && Number.isFinite(size) ? fmtBytes(size) : '—'
+    }
+
+    const ACTION_KIND_KEY = {
+      create: 'actionCreate',
+      overwrite: 'actionOverwrite',
+      delete: 'actionDelete',
+      mkdir: 'actionMkdir',
+      rmdir: 'actionRmdir',
+      skip: 'actionSkip',
+    }
+    const DANGER_ACTIONS = new Set(['overwrite', 'delete', 'rmdir'])
+    const RESOLVE_ACTION_KEY = {
+      'overwrite-remote': 'actionOverwriteRemote',
+      'overwrite-local': 'actionOverwriteLocal',
+      'create-remote': 'actionCreateRemote',
+      'create-local': 'actionCreateLocal',
+      'delete-remote': 'actionDeleteRemote',
+      'delete-local': 'actionDeleteLocal',
+    }
+    function resolveActionLabel(t, code) {
+      if (!code) return ''
+      const key = RESOLVE_ACTION_KEY[code]
+      return key ? t(key) : String(code)
+    }
+    function applyToLabel(t, applyTo) {
+      if (applyTo === 'both') return t('applyToBoth')
+      if (applyTo === 'local') return t('applyToLocal')
+      if (applyTo === 'remote') return t('applyToRemote')
+      return applyTo ? String(applyTo) : ''
+    }
+
+    /** Localized rendering for an ApiError (network/HTTP codes) with host message fallback. */
+    function displayError(t, info) {
+      if (!info) return ''
+      const raw = info.message || String(info)
+      if (info.code === 'FETCH_FAILED') return fill(t('fetchFailed'), { message: raw })
+      if (info.code === 'UNAUTHORIZED') return t('unauthorized')
+      if (info.code === 'HTTP_ERROR') return fill(t('requestFailed'), { message: raw })
+      return raw
+    }
+
+    /* Module-scope locale handle, captured in apply(); used to pick zh/en host text. */
+    let moduleLocale = null
+    function activeLocaleCode() {
+      try {
+        return moduleLocale && moduleLocale.getSnapshot().active === 'en' ? 'en' : 'zh'
+      } catch {
+        return 'zh'
+      }
+    }
+
+    /* Close guard registered by the modal panel so dirty forms are flushed/confirmed. */
+    let closeGuard = null
+    function registerCloseGuard(fn) {
+      closeGuard = fn
+      return () => {
+        if (closeGuard === fn) closeGuard = null
+      }
+    }
+    function requestPanelClose() {
+      if (closeGuard) {
+        try {
+          closeGuard()
+          return
+        } catch {
+          /* fall through to a hard close */
+        }
+      }
+      store.close()
+    }
+
+    /**
+     * Dialog behavior: focus the first control, trap Tab/Shift+Tab inside the
+     * dialog, close on Escape, and restore focus on unmount. Nested dialogs are
+     * handled by skipping while a confirm dialog is on top.
+     */
+    function useDialogFocus(ref, active, onClose, options = {}) {
+      const closeRef = useRef(onClose)
+      closeRef.current = onClose
+      const childSelector = options.childSelector || '[data-rws-child-dialog="true"]'
+      useEffect(() => {
+        if (!active) return undefined
+        const previous = typeof document !== 'undefined' ? document.activeElement : null
+        const node = ref.current
+        const focusables = () => {
+          if (!node) return []
+          return Array.from(
+            node.querySelectorAll(
+              'button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])',
+            ),
+          ).filter((element) => element.offsetParent !== null || element === document.activeElement)
+        }
+        const onKey = (event) => {
+          if (event.key === 'Escape') {
+            if (childSelector && document.querySelector(childSelector)) return
+            event.preventDefault()
+            event.stopPropagation()
+            closeRef.current()
+            return
+          }
+          if (event.key !== 'Tab') return
+          if (childSelector && document.querySelector(childSelector)) return
+          const list = focusables()
+          if (list.length === 0) {
+            event.preventDefault()
+            if (node) node.focus()
+            return
+          }
+          const first = list[0]
+          const last = list[list.length - 1]
+          const current = document.activeElement
+          if (event.shiftKey) {
+            if (current === first || current === node || !node?.contains(current)) {
+              event.preventDefault()
+              last.focus()
+            }
+          } else if (current === last || !node?.contains(current)) {
+            event.preventDefault()
+            first.focus()
+          }
+        }
+        document.addEventListener('keydown', onKey, true)
+        const timer = window.setTimeout(() => {
+          const list = focusables()
+          if (list.length > 0) list[0].focus()
+          else if (node) node.focus()
+        }, 0)
+        return () => {
+          document.removeEventListener('keydown', onKey, true)
+          window.clearTimeout(timer)
+          if (previous && typeof previous.focus === 'function') {
+            try {
+              previous.focus()
+            } catch {
+              /* the trigger may be gone */
+            }
+          }
+        }
+      }, [active, ref, childSelector])
+    }
+
+    /** Modal confirmation used by every destructive/irreversible action. */
+    function ConfirmDialog({ t, spec, onConfirm, onCancel, busy }) {
+      const panelRef = useRef(null)
+      useDialogFocus(panelRef, Boolean(spec), onCancel, { childSelector: '' })
+      if (!spec) return null
+      const danger = spec.danger !== false
+      const dialog = h(
+        'div',
+        {
+          className: 'rws-modal rws-confirm',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': spec.title || t('confirmAction'),
+          'data-rws-confirm': 'true',
+          'data-rws-child-dialog': 'true',
+          ref: panelRef,
+          tabIndex: -1,
+        },
+        h(
+          'div',
+          { className: 'rws-modal-head' },
+          h('div', { className: 'rws-modal-title' }, spec.title || t('confirmAction')),
+          h('button', { type: 'button', className: 'rws-x', onClick: onCancel, 'aria-label': t('closeDialog') }, '×'),
+        ),
+        h(
+          'div',
+          { className: 'rws-page' },
+          h('div', { className: 'rws-confirm-body' }, spec.body),
+          spec.lines && spec.lines.length
+            ? h(
+                'ul',
+                { className: 'rws-preview-list' },
+                spec.lines.map((line, index) => h('li', { key: index, className: line.danger ? 'rws-danger-text' : undefined }, line.text)),
+              )
+            : null,
+          spec.hint ? h('div', { className: 'rws-confirm-hint' }, spec.hint) : null,
+          h(
+            'div',
+            { className: 'rws-btns', style: { marginTop: 14, justifyContent: 'flex-end' } },
+            h(Btn, { onClick: onCancel, disabled: Boolean(busy) }, t('cancel')),
+            h(
+              Btn,
+              { kind: danger ? 'danger' : 'primary', onClick: onConfirm, disabled: Boolean(busy) },
+              busy ? t('saving') : spec.confirmLabel || t('confirmAction'),
+            ),
+          ),
+        ),
+      )
+      return ReactDOM.createPortal(
+        h(
+          'div',
+          {
+            className: 'rws-overlay rws-overlay-confirm',
+            onMouseDown: (event) => {
+              if (event.target === event.currentTarget) onCancel()
+            },
+          },
+          dialog,
+        ),
+        document.body,
+      )
+    }
+
     function Icon({ size = 16 }) {
       return h(
         'svg',
@@ -815,9 +1575,17 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Btn({ children, onClick, kind = 'outline', disabled, title, small, type = 'button' }) {
+    function Btn({ children, onClick, kind = 'outline', disabled, title, small, type = 'button', ariaLabel }) {
       const className =
-        kind === 'primary' ? 'rws-btn-primary' : kind === 'danger' ? 'rws-btn-danger' : 'rws-btn'
+        kind === 'primary'
+          ? 'rws-btn-primary'
+          : kind === 'danger'
+            ? 'rws-btn-danger'
+            : kind === 'danger-outline'
+              ? 'rws-btn rws-btn-danger-outline'
+              : kind === 'warn-outline'
+                ? 'rws-btn rws-btn-warn-outline'
+                : 'rws-btn'
       return h(
         'button',
         {
@@ -826,6 +1594,7 @@ window.__ModuleLoader__.load({
           onClick,
           disabled,
           title,
+          'aria-label': ariaLabel,
         },
         children,
       )
@@ -861,22 +1630,40 @@ window.__ModuleLoader__.load({
       return h('input', { ...props, className: `rws-input${props.className ? ` ${props.className}` : ''}` })
     }
 
-    function Field({ label, hint, children }) {
+    const LABELABLE_TYPES = new Set([Input, 'input', 'select', 'textarea'])
+    function Field({ label, hint, children, id }) {
+      const autoId = React.useId()
+      const fieldId = id || autoId
+      const labelable = React.isValidElement(children) && LABELABLE_TYPES.has(children.type)
+      const hintId = fieldId && hint ? `${fieldId}-hint` : undefined
+      let control = children
+      if (labelable && fieldId) {
+        const extra = { id: fieldId }
+        if (hintId) extra['aria-describedby'] = hintId
+        control = React.cloneElement(children, extra)
+      }
+      const useLabel = Boolean(fieldId) && (labelable || Boolean(id))
       return h(
         'div',
         { className: 'rws-row-main' },
-        h('div', { className: 'rws-label' }, label),
-        children,
-        hint ? h('div', { className: 'rws-hint' }, hint) : null,
+        useLabel
+          ? h('label', { className: 'rws-label', htmlFor: fieldId }, label)
+          : h('div', { className: 'rws-label' }, label),
+        control,
+        hint ? h('div', { className: 'rws-hint', id: hintId }, hint) : null,
       )
     }
 
     function Banner({ info, onTrust, t, trustBusy }) {
       if (!info) return null
       const isError = info.kind === 'error'
+      const isWarn = info.kind === 'warn'
       return h(
         'div',
-        { className: `rws-banner${isError ? ' rws-banner-error' : ' rws-banner-ok'}` },
+        {
+          className: `rws-banner${isError ? ' rws-banner-error' : isWarn ? ' rws-banner-warn' : ' rws-banner-ok'}`,
+          role: isError ? 'alert' : isWarn ? 'status' : undefined,
+        },
         h(
           'div',
           null,
@@ -892,9 +1679,18 @@ window.__ModuleLoader__.load({
               )
             : null,
         ),
-        isError && info.code === 'HOST_KEY_CHANGED' && onTrust
-          ? h(Btn, { kind: 'danger', small: true, onClick: onTrust, disabled: trustBusy }, trustBusy ? t('testing') : t('trustHost'))
-          : null,
+        h(
+          'div',
+          { className: 'rws-banner-actions' },
+          info.actions && info.actions.length
+            ? info.actions.map((action, index) =>
+                h(Btn, { key: index, small: true, kind: action.danger ? 'danger' : 'outline', onClick: action.onClick, disabled: action.disabled }, action.label),
+              )
+            : null,
+          isError && info.code === 'HOST_KEY_CHANGED' && onTrust
+            ? h(Btn, { kind: 'danger', small: true, onClick: onTrust, disabled: trustBusy }, trustBusy ? t('testing') : t('trustHost'))
+            : null,
+        ),
       )
     }
 
@@ -902,11 +1698,21 @@ window.__ModuleLoader__.load({
     /* remote directory browser                                         */
     /* ---------------------------------------------------------------- */
 
+    function browseJoin(base, name) {
+      const root = String(base || '/').replace(/\/+$/, '')
+      return `${root || ''}/${name}`
+    }
+
     function BrowseModal({ t, workspaceId, serverId, initialPath, onSelect, onClose }) {
       const [pathInput, setPathInput] = useState(initialPath || '')
       const [listing, setListing] = useState(null)
       const [loading, setLoading] = useState(Boolean(serverId))
-      const [error, setError] = useState(serverId ? null : new ApiError(t('chooseServerFirst'), 'SERVER_NOT_CONFIGURED'))
+      const [error, setError] = useState(serverId ? null : new ApiError('SERVER_NOT_CONFIGURED', 'SERVER_NOT_CONFIGURED'))
+      const [notice, setNotice] = useState('')
+      const [folderOpen, setFolderOpen] = useState(false)
+      const [folderName, setFolderName] = useState('')
+      const [creating, setCreating] = useState(false)
+      const [folderError, setFolderError] = useState('')
       const requestRef = useRef(0)
       const panelRef = useRef(null)
 
@@ -928,6 +1734,9 @@ window.__ModuleLoader__.load({
             if (token !== requestRef.current) return
             setListing(value)
             setPathInput(value.path)
+            setFolderOpen(false)
+            setFolderName('')
+            setFolderError('')
           } catch (err) {
             if (token !== requestRef.current) return
             if (err?.name === 'AbortError') return
@@ -944,25 +1753,103 @@ window.__ModuleLoader__.load({
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [])
 
-      useEffect(() => {
-        if (panelRef.current) panelRef.current.focus()
-        const onKey = (event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            onClose()
-          }
-        }
-        document.addEventListener('keydown', onKey)
-        return () => document.removeEventListener('keydown', onKey)
-      }, [onClose])
+      useDialogFocus(panelRef, true, onClose, { childSelector: '' })
 
       const decide = () => {
         if (listing) onSelect(listing.path)
       }
 
+      const createFolder = async () => {
+        const name = String(folderName || '').trim()
+        if (!name || name.includes('/') || name === '.' || name === '..' || name.startsWith('..')) {
+          setFolderError(t('folderNameInvalid'))
+          return
+        }
+        const base = listing?.path || pathInput || '/'
+        const target = browseJoin(base, name)
+        setCreating(true)
+        setFolderError('')
+        try {
+          const created = await api('mkdir', {
+            method: 'POST',
+            body: {
+              workspaceId: workspaceId || undefined,
+              serverId,
+              // `remoteDir` is the base the Host resolves `path` against, so the
+              // browser's absolute listing becomes the base and only the new
+              // folder name is relative.
+              remoteDir: base,
+              path: name,
+            },
+          })
+          setNotice(t('folderCreated'))
+          // The Host returns an absolute `path` plus a workspace-relative
+          // `relativePath`; the browser lists absolute paths, so use `path`.
+          await load((created && created.path) || target)
+        } catch (err) {
+          setFolderError(displayError(t, errInfo(err)))
+        } finally {
+          setCreating(false)
+        }
+      }
+
+      if (!serverId) {
+        const dialogNoServer = h(
+          'div',
+          {
+            className: 'rws-modal rws-browse',
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-label': t('browseTitle'),
+            'data-rws-browse': 'true',
+            'data-rws-child-dialog': 'true',
+            ref: panelRef,
+            tabIndex: -1,
+          },
+          h(
+            'div',
+            { className: 'rws-modal-head' },
+            h('div', { className: 'rws-modal-title' }, t('browseTitle')),
+            h('button', { type: 'button', className: 'rws-x', onClick: onClose, 'aria-label': t('close') }, '×'),
+          ),
+          h(
+            'div',
+            { className: 'rws-page' },
+            h('div', { className: 'rws-banner' }, t('browseNeedConfig')),
+            h(
+              'div',
+              { className: 'rws-btns', style: { paddingBottom: 18 } },
+              h(Btn, { onClick: onClose }, t('cancel')),
+            ),
+          ),
+        )
+        return ReactDOM.createPortal(
+          h(
+            'div',
+            {
+              className: 'rws-overlay rws-overlay-browse',
+              onMouseDown: (event) => {
+                if (event.target === event.currentTarget) onClose()
+              },
+            },
+            dialogNoServer,
+          ),
+          document.body,
+        )
+      }
+
       const dialog = h(
         'div',
-        { className: 'rws-modal rws-browse', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('browseTitle'), 'data-rws-browse': 'true', ref: panelRef, tabIndex: -1 },
+        {
+          className: 'rws-modal rws-browse',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': t('browseTitle'),
+          'data-rws-browse': 'true',
+          'data-rws-child-dialog': 'true',
+          ref: panelRef,
+          tabIndex: -1,
+        },
         h(
           'div',
           { className: 'rws-modal-head' },
@@ -991,7 +1878,30 @@ window.__ModuleLoader__.load({
               h(Btn, { onClick: () => listing && listing.parent && void load(listing.parent), disabled: !listing?.parent }, t('browseParent')),
             ),
             h('div', { className: 'rws-hint', style: { marginTop: 6 } }, t('browseHint')),
-            error ? h('div', { className: 'rws-banner rws-banner-error' }, errInfo(error).message) : null,
+            h(
+              'div',
+              { className: 'rws-btns', style: { marginTop: 8 } },
+              folderOpen
+                ? [
+                    h(Input, {
+                      key: 'folder-name',
+                      value: folderName,
+                      placeholder: t('newFolderPlaceholder'),
+                      onChange: (event) => setFolderName(event.target.value),
+                      onKeyDown: (event) => {
+                        if (event.key === 'Enter') void createFolder()
+                      },
+                      'aria-label': t('newFolder'),
+                      style: { maxWidth: 260 },
+                    }),
+                    h(Btn, { key: 'create', small: true, kind: 'primary', onClick: () => void createFolder(), disabled: creating }, creating ? t('saving') : t('createFolder')),
+                    h(Btn, { key: 'cancel', small: true, onClick: () => setFolderOpen(false), disabled: creating }, t('cancel')),
+                  ]
+                : h(Btn, { small: true, onClick: () => setFolderOpen(true) }, t('newFolder')),
+            ),
+            folderError ? h('div', { className: 'rws-banner rws-banner-error' }, folderError) : null,
+            notice ? h('div', { className: 'rws-banner rws-banner-ok' }, notice) : null,
+            error ? h('div', { className: 'rws-banner rws-banner-error' }, displayError(t, errInfo(error))) : null,
           ),
           h(
             'div',
@@ -1004,7 +1914,7 @@ window.__ModuleLoader__.load({
                       h(
                         'button',
                         { key: `d:${dir.path}`, type: 'button', className: 'rws-browse-item', onClick: () => void load(dir.path) },
-                        h('span', null, '📁'),
+                        h('span', { 'aria-hidden': true }, '📁'),
                         h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } }, dir.name),
                       ),
                     ),
@@ -1012,7 +1922,8 @@ window.__ModuleLoader__.load({
                       h(
                         'div',
                         { key: `f:${file.path}`, className: 'rws-browse-file' },
-                        `📄 ${file.name}`,
+                        h('span', { 'aria-hidden': true }, '📄 '),
+                        file.name,
                       ),
                     ),
                     (listing.dirs || []).length === 0 && (listing.files || []).length === 0
@@ -1096,34 +2007,55 @@ window.__ModuleLoader__.load({
       return output.join('\n') + trailing
     }
 
-    function FileDiffModal({ t, state, data, loading, error, busy, onResolve, onExclude, onApplyMerge, onClose }) {
+    function FileDiffModal({
+      t,
+      state,
+      data,
+      loading,
+      error,
+      busy,
+      backupEnabled,
+      onResolve,
+      onExclude,
+      onApplyMerge,
+      onClose,
+    }) {
       const panelRef = useRef(null)
+      const bodyRef = useRef(null)
       const [decisions, setDecisions] = useState({})
+      const [confirm, setConfirm] = useState(null)
+      const [focusHunk, setFocusHunk] = useState(null)
       useEffect(() => {
         setDecisions({})
       }, [state?.entry?.path, data?.path])
-      useEffect(() => {
-        if (panelRef.current) panelRef.current.focus()
-        const onKey = (event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            onClose()
-          }
-        }
-        document.addEventListener('keydown', onKey)
-        return () => document.removeEventListener('keydown', onKey)
-      }, [onClose])
+      useDialogFocus(panelRef, true, onClose, { childSelector: '[data-rws-confirm="true"]' })
 
       const entry = state?.entry
-      const isDir = Boolean(entry && (String(entry.kind).endsWith('-dir') || entry.localType === 'dir' || entry.remoteType === 'dir'))
+      const isDir = Boolean(entry && isDirEntry(entry))
       const typeMismatch = entry?.kind === 'type-mismatch'
       const canWholeFile = Boolean(data) && !data.directory && !typeMismatch
-      const acceptLocalLabel = data && !data.local?.exists ? t('acceptLocalDelete') : t('acceptLocal')
-      const acceptRemoteLabel = data && !data.remote?.exists ? t('acceptRemoteDelete') : t('acceptRemote')
+      const localMissing = Boolean(data) && !data.local?.exists
+      const remoteMissing = Boolean(data) && !data.remote?.exists
+      const acceptLocalLabel = localMissing ? t('acceptLocalDelete') : t('acceptLocal')
+      const acceptRemoteLabel = remoteMissing ? t('acceptRemoteDelete') : t('acceptRemote')
       const { groups, hunkCount } = useMemo(() => buildMergeGroups(data?.diff?.lines || []), [data])
       const resolvedCount = Object.keys(decisions).filter((key) => decisions[key]).length
       const unresolved = Math.max(0, hunkCount - resolvedCount)
       const mergeable = Boolean(data?.mergeable && data?.diff && hunkCount > 0 && data?.local?.exists && data?.remote?.exists)
+      const unresolvedIndexes = useMemo(() => {
+        const list = []
+        for (let index = 0; index < hunkCount; index += 1) {
+          if (!decisions[index]) list.push(index)
+        }
+        return list
+      }, [decisions, hunkCount])
+
+      useEffect(() => {
+        if (focusHunk === null) return
+        const node = bodyRef.current?.querySelector(`[data-hunk-index="${focusHunk}"]`)
+        if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        setFocusHunk(null)
+      }, [focusHunk])
 
       const setChoice = (index, choice) => setDecisions((current) => ({ ...current, [index]: choice }))
       const setAllChoices = (choice) => {
@@ -1133,7 +2065,38 @@ window.__ModuleLoader__.load({
       }
       const applyMerge = (applyTo) => {
         if (!mergeable || unresolved > 0) return
-        onApplyMerge(computeMergedText(data, decisions), applyTo)
+        const side = applyTo === 'both' ? t('applyToBoth') : applyTo === 'local' ? t('applyToLocal') : t('applyToRemote')
+        setConfirm({
+          title: t('mergeConfirmTitle'),
+          body:
+            applyTo === 'both'
+              ? fill(t('mergeConfirmBoth'), { path: entry?.path || '' })
+              : fill(t('mergeConfirmOne'), { side, path: entry?.path || '' }),
+          lines: [{ text: backupEnabled ? t('mergeBackupOn') : t('mergeBackupOff'), danger: !backupEnabled }],
+          confirmLabel: t('confirmAction'),
+          danger: true,
+          onConfirm: () => onApplyMerge(computeMergedText(data, decisions), applyTo),
+        })
+      }
+      const askResolve = (direction) => {
+        const deleting = direction === 'push' ? localMissing : remoteMissing
+        let body
+        if (deleting) body = fill(t('wholeFileConfirmDelete'), { path: entry?.path || '' })
+        else if (direction === 'push') body = fill(t('wholeFileConfirmPush'), { path: entry?.path || '' })
+        else body = fill(t('wholeFileConfirmPull'), { path: entry?.path || '' })
+        setConfirm({
+          title: t('wholeFileConfirmTitle'),
+          body,
+          lines: [{ text: backupEnabled ? t('mergeBackupOn') : t('mergeBackupOff'), danger: !backupEnabled }],
+          confirmLabel: deleting ? t('deleteConfirm') : t('confirmAction'),
+          danger: deleting,
+          onConfirm: () => onResolve(direction),
+        })
+      }
+      const runConfirm = () => {
+        const action = confirm?.onConfirm
+        setConfirm(null)
+        if (action) action()
       }
 
       const renderRow = (op, key) => {
@@ -1161,6 +2124,107 @@ window.__ModuleLoader__.load({
         )
       }
 
+      const wholeFileGroup = canWholeFile
+        ? h(
+            'div',
+            { className: 'rws-toolbar-group' },
+            h('div', { className: 'rws-toolbar-group-title' }, t('wholeFileGroup')),
+            h(
+              'div',
+              { className: 'rws-toolbar-group-btns' },
+              h(
+                Btn,
+                {
+                  small: true,
+                  kind: localMissing ? 'danger-outline' : 'outline',
+                  onClick: () => askResolve('push'),
+                  disabled: Boolean(busy),
+                },
+                busy === 'push' ? t('resolving') : acceptLocalLabel,
+              ),
+              h(
+                Btn,
+                {
+                  small: true,
+                  kind: remoteMissing ? 'danger-outline' : 'outline',
+                  onClick: () => askResolve('pull'),
+                  disabled: Boolean(busy),
+                },
+                busy === 'pull' ? t('resolving') : acceptRemoteLabel,
+              ),
+            ),
+            h('div', { className: 'rws-hint' }, `${t('acceptLocalHint')} · ${t('acceptRemoteHint')}`),
+          )
+        : null
+
+      const hunkGroup = mergeable
+        ? h(
+            'div',
+            { className: 'rws-toolbar-group' },
+            h('div', { className: 'rws-toolbar-group-title' }, t('hunkGroup')),
+            h(
+              'div',
+              { className: 'rws-toolbar-group-btns' },
+              h(Btn, { small: true, onClick: () => setAllChoices('local') }, t('hunkAllLocal')),
+              h(Btn, { small: true, onClick: () => setAllChoices('remote') }, t('hunkAllRemote')),
+              h(
+                Btn,
+                { small: true, kind: 'primary', onClick: () => applyMerge('both'), disabled: Boolean(busy) || unresolved > 0 },
+                busy === 'merge' ? t('resolving') : t('applyMergeBoth'),
+              ),
+              h(Btn, { small: true, onClick: () => applyMerge('local'), disabled: Boolean(busy) || unresolved > 0 }, t('applyMergeLocal')),
+              h(Btn, { small: true, onClick: () => applyMerge('remote'), disabled: Boolean(busy) || unresolved > 0 }, t('applyMergeRemote')),
+            ),
+          )
+        : null
+
+      const miscGroup = entry
+        ? h(
+            'div',
+            { className: 'rws-toolbar-group' },
+            h('div', { className: 'rws-toolbar-group-title' }, t('miscGroup')),
+            h(
+              'div',
+              { className: 'rws-toolbar-group-btns' },
+              h(
+                Btn,
+                { small: true, kind: 'warn-outline', onClick: () => onExclude(entry), disabled: Boolean(busy) },
+                busy === 'exclude' ? t('excluding') : t('excludeItem'),
+              ),
+            ),
+          )
+        : null
+
+      const fallbackCard =
+        data && (data.directory || data.binary || data.tooLarge)
+          ? h(
+              'div',
+              { className: 'rws-card' },
+              h('div', { style: { fontSize: 13, lineHeight: '20px', marginBottom: 8 } }, data.tooLarge && data.maxBytes
+                ? fill(t('tooLargeFallback'), { size: fmtBytes(data.maxBytes) })
+                : data.binary
+                  ? t('binaryFallback')
+                  : data.directory
+                    ? t('dirFallback')
+                    : t('resolveOtherHint')),
+              canWholeFile
+                ? h(
+                    'div',
+                    { className: 'rws-btns' },
+                    h(Btn, { small: true, kind: localMissing ? 'danger-outline' : 'outline', onClick: () => askResolve('push'), disabled: Boolean(busy) }, acceptLocalLabel),
+                    h(Btn, { small: true, kind: remoteMissing ? 'danger-outline' : 'outline', onClick: () => askResolve('pull'), disabled: Boolean(busy) }, acceptRemoteLabel),
+                    entry ? h(Btn, { small: true, kind: 'warn-outline', onClick: () => onExclude(entry), disabled: Boolean(busy) }, t('excludeItem')) : null,
+                  )
+                : entry
+                  ? h(
+                      'div',
+                      { className: 'rws-btns' },
+                      h(Btn, { small: true, kind: 'warn-outline', onClick: () => onExclude(entry), disabled: Boolean(busy) }, t('excludeItem')),
+                    )
+                  : null,
+            )
+          : null
+
       const dialog = h(
         'div',
         {
@@ -1169,6 +2233,7 @@ window.__ModuleLoader__.load({
           'aria-modal': 'true',
           'aria-label': t('fileDiffTitle'),
           'data-rws-filediff': 'true',
+          'data-rws-child-dialog': 'true',
           ref: panelRef,
           tabIndex: -1,
         },
@@ -1193,42 +2258,37 @@ window.__ModuleLoader__.load({
                 h('span', null, `${t('localVersion')}: ${data.local?.exists ? fmtBytes(data.local.size) : t('fileMissing')}`),
                 h('span', null, `${t('remoteVersion')}: ${data.remote?.exists ? fmtBytes(data.remote.size) : t('fileMissing')}`),
                 data.diff?.stats ? h('span', null, `-${data.diff.stats.removed} / +${data.diff.stats.added}`) : null,
+                h('span', { className: backupEnabled ? 'rws-muted-text' : 'rws-warn-text' }, backupEnabled ? t('fileDiffBackupOn') : t('fileDiffBackupOff')),
               )
             : null,
-          h(
-            'div',
-            { className: 'rws-merge-toolbar' },
-            canWholeFile
-              ? h(Btn, { small: true, onClick: () => onResolve('push'), disabled: Boolean(busy) }, busy === 'push' ? t('resolving') : acceptLocalLabel)
-              : null,
-            canWholeFile
-              ? h(Btn, { small: true, onClick: () => onResolve('pull'), disabled: Boolean(busy) }, busy === 'pull' ? t('resolving') : acceptRemoteLabel)
-              : null,
-            mergeable ? h(Btn, { small: true, onClick: () => setAllChoices('local') }, t('hunkAllLocal')) : null,
-            mergeable ? h(Btn, { small: true, onClick: () => setAllChoices('remote') }, t('hunkAllRemote')) : null,
-            mergeable
-              ? h(
-                  Btn,
-                  { small: true, kind: 'primary', onClick: () => applyMerge('both'), disabled: Boolean(busy) || unresolved > 0 },
-                  busy === 'merge' ? t('resolving') : t('applyMergeBoth'),
-                )
-              : null,
-            mergeable ? h(Btn, { small: true, onClick: () => applyMerge('local'), disabled: Boolean(busy) || unresolved > 0 }, t('applyMergeLocal')) : null,
-            mergeable ? h(Btn, { small: true, onClick: () => applyMerge('remote'), disabled: Boolean(busy) || unresolved > 0 }, t('applyMergeRemote')) : null,
-            entry ? h(Btn, { small: true, onClick: () => onExclude(entry), disabled: Boolean(busy) }, busy === 'exclude' ? t('excluding') : t('excludeItem')) : null,
-            h('div', { style: { width: '100%' } }),
-            mergeable
-              ? h('div', { className: 'rws-merge-result-hint' }, unresolved > 0 ? fill(t('mergeUnresolved'), { count: unresolved }) : t('mergeReady'))
-              : null,
-          ),
+          h('div', { className: 'rws-toolbar' }, wholeFileGroup, hunkGroup, miscGroup),
+          mergeable
+            ? h(
+                'div',
+                { className: 'rws-btns', style: { marginTop: 6 } },
+                unresolved > 0
+                  ? h(
+                      'span',
+                      { className: 'rws-hint rws-warn-text' },
+                      fill(t('mergeUnresolved'), { count: unresolved }),
+                      ' ',
+                      h(
+                        'button',
+                        { type: 'button', className: 'rws-link-btn', onClick: () => setFocusHunk(unresolvedIndexes[0]), title: t('unresolvedLocateHint') },
+                        t('jumpToUnresolved'),
+                      ),
+                    )
+                  : h('span', { className: 'rws-hint' }, t('mergeReady')),
+              )
+            : null,
+          h('div', { className: 'rws-diff-legend' }, t('fileDiffLegend')),
           loading
             ? h('div', { className: 'rws-empty' }, t('fileDiffLoading'))
             : error
-              ? h('div', { className: 'rws-banner rws-banner-error' }, error.message || String(error))
+              ? h('div', { className: 'rws-banner rws-banner-error' }, displayError(t, error))
               : data
-                ? data.directory || data.binary || data.tooLarge
-                  ? h('div', { className: 'rws-merge-message' }, data.message || t('binaryDiff'), h('div', { style: { marginTop: 10 } }, t('resolveOtherHint')))
-                  : data.diff
+                ? fallbackCard ||
+                  (data.diff
                     ? h(
                         'div',
                         { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } },
@@ -1240,7 +2300,7 @@ window.__ModuleLoader__.load({
                         ),
                         h(
                           'div',
-                          { className: 'rws-merge-body' },
+                          { className: 'rws-merge-body', ref: bodyRef },
                           groups.map((group, groupIndex) => {
                             if (group.type === 'marker') return h('div', { key: `m:${groupIndex}`, className: 'rws-merge-marker' }, group.op.text)
                             if (group.type === 'same') return renderRow(group.op, `s:${groupIndex}`)
@@ -1249,8 +2309,8 @@ window.__ModuleLoader__.load({
                               { key: `h:${group.index}`, style: { display: 'contents' } },
                               h(
                                 'div',
-                                { className: 'rws-merge-hunk' },
-                                h('span', null, `@@ 本地 ${group.ops[0]?.localLine || '-'} / 远程 ${group.ops[0]?.remoteLine || '-'}`),
+                                { className: 'rws-merge-hunk', 'data-hunk-index': group.index },
+                                h('span', null, fill(t('hunkHeader'), { local: group.ops[0]?.localLine || '-', remote: group.ops[0]?.remoteLine || '-' })),
                                 h(
                                   'span',
                                   { className: 'rws-merge-hunk-actions' },
@@ -1289,8 +2349,15 @@ window.__ModuleLoader__.load({
                         ),
                         h('div', { className: 'rws-hint', style: { marginTop: 6 } }, t('mergeEditorHint')),
                       )
-                    : h('div', { className: 'rws-empty' }, t('noMergeChanges'))
+                    : h('div', { className: 'rws-empty' }, t('noMergeChanges')))
                 : null,
+          h(ConfirmDialog, {
+            t,
+            spec: confirm,
+            onConfirm: runConfirm,
+            onCancel: () => setConfirm(null),
+            busy: false,
+          }),
         ),
       )
       return ReactDOM.createPortal(
@@ -1318,40 +2385,126 @@ window.__ModuleLoader__.load({
       return t('authPassword')
     }
 
-    function ServerTestCard({ t, result, onCreateDir, busy }) {
-      if (!result) return null
+    function normalizeExcludeValue(value) {
+      let text = String(value || '')
+        .trim()
+        .replace(/\\/g, '/')
+      while (text.startsWith('./')) text = text.slice(2)
+      text = text.replace(/^\/+/, '').replace(/\/{2,}/g, '/').replace(/\/+$/, '')
+      return text.trim()
+    }
+
+    function excludeRuleKind(value) {
+      const rule = normalizeExcludeValue(value)
+      if (!rule) return 'segment'
+      if (rule === '**' || rule.includes('**') || /[*?[\]{}]/.test(rule)) return 'glob'
+      if (rule.includes('/')) return 'dir'
+      return 'segment'
+    }
+
+    /** Rules that are already covered by a plain parent-segment rule. */
+    function redundantExcludes(rules) {
+      const normalized = []
+      for (const rule of rules || []) {
+        const value = normalizeExcludeValue(rule)
+        if (value) normalized.push(value)
+      }
+      const redundant = []
+      for (const value of normalized) {
+        const covered = normalized.some((other) => {
+          if (other === value) return false
+          if (other.includes('/') || /[*?[\]{}]/.test(other)) return false
+          return value === `${other}/**` || value.startsWith(`${other}/`)
+        })
+        if (covered) redundant.push(value)
+      }
+      return [...new Set(redundant)]
+    }
+
+    /** The parent-segment rule that already covers `value`, if any. */
+    function coveringExcludeRule(rules, value) {
+      const target = normalizeExcludeValue(value)
+      if (!target) return null
+      for (const rule of rules || []) {
+        const base = normalizeExcludeValue(rule)
+        if (!base || base === target) continue
+        if (base.includes('/') || /[*?[\]{}]/.test(base)) continue
+        if (target === `${base}/**` || target.startsWith(`${base}/`)) return rule
+      }
+      return null
+    }
+
+    function CheckRow({ t, status, label, detail, action }) {
+      const cls = status === 'ok' ? 'rws-check-ok' : status === 'fail' ? 'rws-check-fail' : 'rws-check-unknown'
+      const mark = status === 'ok' ? '✓' : status === 'fail' ? '✗' : '?'
+      return h(
+        'div',
+        { className: 'rws-check-row' },
+        h('span', { className: `rws-check-mark ${cls}`, 'aria-hidden': true }, mark),
+        h(
+          'span',
+          { style: { flex: 1, minWidth: 0 } },
+          h('span', null, label),
+          detail ? h('span', { className: 'rws-hint' }, ` · ${detail}`) : null,
+          h('span', { className: 'rws-sr' }, status === 'ok' ? t('checkPass') : status === 'fail' ? t('checkFail') : t('checkUnknown')),
+        ),
+        action || null,
+      )
+    }
+
+    function ServerTestCard({ t, result, error, onCreateDir, onRetest, busy, hasRemoteDir }) {
+      if (!result) {
+        if (!error) return null
+        return h(
+          'div',
+          { className: 'rws-card' },
+          h('div', { className: 'rws-label', style: { color: 'var(--dsw-alias-state-error-primary)' } }, t('testFail')),
+          h('div', { className: 'rws-hint', style: { marginTop: 6 } }, displayError(t, error)),
+          onRetest ? h('div', { className: 'rws-btns', style: { marginTop: 10 } }, h(Btn, { small: true, onClick: onRetest, disabled: Boolean(busy) }, t('retryTest'))) : null,
+        )
+      }
+      const dirStatus = hasRemoteDir ? (result.remoteDirExists ? 'ok' : 'fail') : 'unknown'
+      const writeStatus = dirStatus === 'ok' ? (result.canWrite ? 'ok' : 'fail') : 'unknown'
       return h(
         'div',
         { className: 'rws-card' },
-        h('div', { className: 'rws-label', style: { marginBottom: 8 } }, `${t('testOk')} · ${result.username}@${result.host}:${result.port}`),
+        h('div', { className: 'rws-label', style: { marginBottom: 8 } }, `${t('testChecklist')} · ${result.username}@${result.host}:${result.port}`),
         h(
-          'dl',
-          { className: 'rws-kv' },
-          h('dt', null, t('latency')),
-          h('dd', null, `${result.latencyMs} ms`),
-          h('dt', null, t('fingerprint')),
-          h('dd', null, result.fingerprint || '—'),
-          h('dt', null, 'SFTP'),
-          h('dd', null, result.sftp ? 'OK' : '—'),
-          h('dt', null, t('remoteDirExists')),
-          h(
-            'dd',
-            null,
-            result.remoteDir
-              ? result.remoteDirExists
-                ? result.remoteDir
-                : t('remoteDirMissing')
-              : '—',
-          ),
-          h('dt', null, t('canWrite')),
-          h('dd', null, result.canWrite ? t('canWrite') : t('notWritable')),
-          result.serverInfo ? h('dt', null, t('serverInfo')) : null,
-          result.serverInfo ? h('dd', null, result.serverInfo) : null,
+          'div',
+          { className: 'rws-check-list' },
+          h(CheckRow, {
+            t,
+            status: result.sftp ? 'ok' : 'fail',
+            label: t('checkSsh'),
+            detail: `${result.latencyMs || 0} ms`,
+          }),
+          h(CheckRow, {
+            t,
+            status: dirStatus,
+            label: t('checkDir'),
+            detail: hasRemoteDir ? result.remoteDir || '—' : '—',
+            action:
+              dirStatus === 'fail' && onCreateDir
+                ? h(Btn, { small: true, kind: 'primary', onClick: onCreateDir, disabled: Boolean(busy) }, t('createDir'))
+                : null,
+          }),
+          h(CheckRow, {
+            t,
+            status: writeStatus,
+            label: t('checkWritable'),
+            detail: writeStatus === 'ok' ? t('canWrite') : writeStatus === 'fail' ? t('notWritable') : '—',
+          }),
         ),
-        result.remoteDir && !result.remoteDirExists && onCreateDir
-          ? h('div', { className: 'rws-btns', style: { marginTop: 10 } }, h(Btn, { small: true, onClick: onCreateDir, disabled: Boolean(busy) }, t('createDir')))
-          : null,
         result.createdRemoteDir ? h('div', { className: 'rws-hint', style: { marginTop: 6 } }, t('createdDir')) : null,
+        h(
+          'div',
+          { className: 'rws-hint', style: { marginTop: 8, wordBreak: 'break-all' } },
+          `${t('fingerprint')}: ${result.fingerprint || '—'}`,
+          result.serverInfo ? h('div', null, `${t('serverInfo')}: ${result.serverInfo}`) : null,
+        ),
+        onRetest
+          ? h('div', { className: 'rws-btns', style: { marginTop: 10 } }, h(Btn, { small: true, onClick: onRetest, disabled: Boolean(busy) }, t('retryTest')))
+          : null,
       )
     }
 
@@ -1363,33 +2516,165 @@ window.__ModuleLoader__.load({
       view,
       servers,
       testing,
+      testingElapsed,
       testResult,
+      testError,
       busy,
       onTest,
+      onRetryTest,
       onCreateDir,
       onSave,
       onBrowse,
       dirty,
       onManageServers,
+      onAddServer,
       onTrust,
       trustBusy,
       saveState,
       lastSavedAt,
       storage,
+      onImportGitignore,
+      canAutoSave,
+      excludeOrigins,
     }) {
+      const uid = React.useId()
       const selectedServer = (servers || []).find((server) => server.id === form.serverId)
+      const [excludeDraft, setExcludeDraft] = useState('')
+      const [excludeError, setExcludeError] = useState('')
+      const excludeList = Array.isArray(form.excludes) ? form.excludes : []
+      const redundant = useMemo(() => redundantExcludes(excludeList), [excludeList])
+      const draftCovering = excludeDraft.trim() ? coveringExcludeRule(excludeList, excludeDraft) : null
       const saveHint =
         saveState === 'saving'
           ? t('autoSaveSaving')
           : saveState === 'saved'
-            ? fill(t('autoSaveSaved'), { time: formatClock(lastSavedAt) })
+            ? fill(t('globalSaved'), { time: formatClock(lastSavedAt) })
             : saveState === 'error'
               ? t('autoSaveError')
               : saveState === 'dirty'
-                ? t('autoSaveDirty')
+                ? canAutoSave
+                  ? t('autoSavePending')
+                  : t('autoSaveDisabledHint')
                 : null
       const saveHintClass =
-        saveState === 'error' ? 'rws-save-state rws-save-state-error' : saveState === 'saved' ? 'rws-save-state rws-save-state-ok' : 'rws-save-state'
+        saveState === 'error'
+          ? 'rws-save-state rws-save-state-error'
+          : saveState === 'saved'
+            ? 'rws-save-state rws-save-state-ok'
+            : 'rws-save-state'
+
+      const addExcludes = (raw) => {
+        const parts = String(raw || '')
+          .split(',')
+          .map(normalizeExcludeValue)
+          .filter(Boolean)
+        if (parts.length === 0) return
+        const next = [...excludeList]
+        for (const part of parts) {
+          if (!next.includes(part)) next.push(part)
+        }
+        if (next.length > 200) {
+          setExcludeError(t('excludeLimitReached'))
+          return
+        }
+        setExcludeError('')
+        update('excludes', next)
+        setExcludeDraft('')
+      }
+      const removeExclude = (rule) => {
+        setExcludeError('')
+        update(
+          'excludes',
+          excludeList.filter((item) => item !== rule),
+        )
+      }
+      const cleanRedundant = () => {
+        setExcludeError('')
+        update(
+          'excludes',
+          excludeList.filter((item) => !redundant.includes(normalizeExcludeValue(item))),
+        )
+      }
+
+      const excludeEditor = h(
+        'div',
+        null,
+        h(
+          'div',
+          { className: 'rws-chips' },
+          excludeList.length === 0
+            ? h('span', { className: 'rws-hint' }, t('excludesPlaceholder'))
+            : excludeList.map((rule) => {
+                const kind = excludeRuleKind(rule)
+                const isRedundant = redundant.includes(normalizeExcludeValue(rule))
+                return h(
+                  'span',
+                  { key: rule, className: `rws-chip${isRedundant ? ' rws-chip-warn' : ''}`, title: isRedundant ? t('excludeRedundant') : rule },
+                  h('span', { className: 'rws-chip-name' }, rule),
+                  h('span', { className: 'rws-chip-badge' }, kind === 'dir' ? t('excludeKindDir') : kind === 'glob' ? t('excludeKindGlob') : t('excludeKindSegment')),
+                  h(
+                    'span',
+                    { className: 'rws-chip-badge' },
+                    excludeOrigins && excludeOrigins[rule] === 'gitignore'
+                      ? t('excludeSourceGitignore')
+                      : excludeOrigins && excludeOrigins[rule] === 'row'
+                        ? t('excludeSourceRow')
+                        : t('excludeSourceManual'),
+                  ),
+                  isRedundant ? h('span', { className: 'rws-chip-badge rws-warn-text' }, '!') : null,
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'rws-chip-x',
+                      onClick: () => removeExclude(rule),
+                      'aria-label': fill(t('excludeRemove'), { name: rule }),
+                    },
+                    '×',
+                  ),
+                )
+              }),
+        ),
+        h(
+          'div',
+          { className: 'rws-inline' },
+          h(Input, {
+            id: `${uid}-excludes`,
+            value: excludeDraft,
+            placeholder: t('excludeAddPlaceholder'),
+            onChange: (event) => setExcludeDraft(event.target.value),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter' || event.key === ',') {
+                event.preventDefault()
+                addExcludes(excludeDraft)
+              }
+            },
+            'aria-label': t('excludes'),
+          }),
+          h(Btn, { small: true, onClick: () => addExcludes(excludeDraft), disabled: excludeList.length >= 200 }, t('excludeAdd')),
+          h(Btn, { small: true, onClick: onImportGitignore, disabled: excludeList.length >= 200 }, t('importGitignore')),
+        ),
+        draftCovering ? h('div', { className: 'rws-hint rws-warn-text', style: { marginTop: 4 } }, fill(t('excludeDraftRedundant'), { name: draftCovering })) : null,
+        excludeError ? h('div', { className: 'rws-banner rws-banner-error' }, excludeError) : null,
+        redundant.length > 0
+          ? h(
+              'div',
+              { className: 'rws-btns', style: { marginTop: 6 } },
+              h('span', { className: 'rws-hint rws-warn-text' }, fill(t('excludeRedundant'), { count: redundant.length })),
+              h(Btn, { small: true, kind: 'warn-outline', onClick: cleanRedundant }, t('excludeCleanRedundant')),
+            )
+          : null,
+        excludeList.length >= 180
+          ? h(
+              'div',
+              { className: excludeList.length >= 200 ? 'rws-risk' : 'rws-warn-text', style: { marginTop: 6, fontSize: 12 } },
+              excludeList.length >= 200 ? t('excludeLimitReached') : fill(t('excludeLimitWarn'), { count: excludeList.length }),
+            )
+          : null,
+        h('div', { className: 'rws-hint', style: { marginTop: 6 } }, t('excludeEditorHint')),
+        h('div', { className: 'rws-hint', style: { marginTop: 2 } }, t('excludeNormalized')),
+      )
+
       return h(
         'div',
         { className: 'rws-scroll' },
@@ -1399,16 +2684,22 @@ window.__ModuleLoader__.load({
           { className: 'rws-row' },
           h(
             Field,
-            { label: t('server'), hint: selectedServer ? `${selectedServer.username}@${selectedServer.host}:${selectedServer.port} · ${authLabel(t, selectedServer.authType)}` : t('noServers') },
+            {
+              label: t('server'),
+              id: `${uid}-server-select`,
+              hint: selectedServer ? `${selectedServer.username}@${selectedServer.host}:${selectedServer.port} · ${authLabel(t, selectedServer.authType)}` : t('noServers'),
+            },
             h(
               'div',
               { className: 'rws-inline' },
               h(
                 'select',
                 {
+                  id: `${uid}-server-select`,
                   className: 'rws-input',
                   value: form.serverId || '',
                   onChange: (event) => update('serverId', event.target.value),
+                  'aria-label': t('serverSelect'),
                 },
                 h('option', { value: '' }, servers.length === 0 ? t('chooseServerFirst') : `— ${t('serverSelect')} —`),
                 (servers || []).map((server) => h('option', { key: server.id, value: server.id }, `${server.label || server.name} · ${server.username}@${server.host}:${server.port}`)),
@@ -1420,9 +2711,13 @@ window.__ModuleLoader__.load({
         servers.length === 0
           ? h(
               'div',
-              { className: 'rws-banner' },
+              { className: 'rws-banner rws-banner-warn' },
               h('div', null, t('noServers')),
-              h(Btn, { kind: 'primary', small: true, onClick: onManageServers }, t('addServer')),
+              h(
+                'div',
+                { className: 'rws-banner-actions' },
+                h(Btn, { kind: 'primary', small: true, onClick: onAddServer }, t('addServer')),
+              ),
             )
           : null,
         h(
@@ -1430,28 +2725,22 @@ window.__ModuleLoader__.load({
           { className: 'rws-row' },
           h(
             Field,
-            { label: t('remoteFolder'), hint: t('remoteDirHint') },
+            { label: t('remoteFolder'), hint: t('remoteDirHint'), id: `${uid}-remote-dir` },
             h(
               'div',
               { className: 'rws-inline' },
               h(Input, {
+                id: `${uid}-remote-dir`,
                 value: form.remoteDir,
                 placeholder: t('remoteDirPlaceholder'),
                 onChange: (event) => update('remoteDir', event.target.value),
+                'aria-label': t('remoteFolder'),
               }),
               h(Btn, { onClick: onBrowse, disabled: !form.serverId }, t('browse')),
             ),
           ),
         ),
-        h(
-          'div',
-          { className: 'rws-row' },
-          h(
-            Field,
-            { label: t('excludes'), hint: t('excludesHint') },
-            h(Input, { value: form.excludes, placeholder: t('excludesPlaceholder'), onChange: (event) => update('excludes', event.target.value) }),
-          ),
-        ),
+        h('div', { className: 'rws-row' }, h(Field, { label: t('excludes'), hint: null, id: `${uid}-excludes` }, excludeEditor)),
         h(Toggle, { checked: Boolean(form.autoSync), onChange: (value) => update('autoSync', value), label: t('autoSync'), hint: t('autoSyncHint') }),
         h(Toggle, {
           checked: Boolean(form.autoSyncDeletes),
@@ -1460,17 +2749,71 @@ window.__ModuleLoader__.load({
           label: t('autoSyncDeletes'),
           hint: t('autoSyncDeletesHint'),
         }),
+        h(Toggle, { checked: Boolean(form.manualDeleteExtras), onChange: (value) => update('manualDeleteExtras', value), label: t('manualDeleteExtras'), hint: t('manualDeleteExtrasHint') }),
+        h(Toggle, { checked: Boolean(form.startupCheck), onChange: (value) => update('startupCheck', value), label: t('startupCheck'), hint: t('startupCheckHint') }),
         h(Toggle, { checked: Boolean(form.backup), onChange: (value) => update('backup', value), label: t('backup'), hint: t('backupHint') }),
-        h(Toggle, { checked: Boolean(form.allowExec), onChange: (value) => update('allowExec', value), label: t('allowExec'), hint: t('allowExecHint') }),
+        h(Toggle, {
+          checked: Boolean(form.allowExec),
+          onChange: (value) => update('allowExec', value),
+          label: t('allowExec'),
+          hint: t('allowExecHint'),
+        }),
+        form.allowExec ? h('div', { className: 'rws-risk' }, t('allowExecRisk')) : null,
+        h(
+          'div',
+          { className: 'rws-advanced' },
+          h('div', { className: 'rws-advanced-title' }, t('advancedTitle')),
+          h(
+            'div',
+            { className: 'rws-row' },
+            h(
+              Field,
+              { label: t('backupKeep'), hint: t('backupKeepHint') },
+              h(Input, {
+                value: form.backupKeep,
+                inputMode: 'numeric',
+                type: 'number',
+                min: 0,
+                max: 500,
+                onChange: (event) => update('backupKeep', event.target.value),
+              }),
+            ),
+            h(
+              'div',
+              { style: { width: 180, flex: '0 0 auto' } },
+              h(
+                Field,
+                { label: t('maxEntries'), hint: null },
+                h(Input, {
+                  value: form.maxEntries,
+                  inputMode: 'numeric',
+                  type: 'number',
+                  min: 100,
+                  max: 200000,
+                  onChange: (event) => update('maxEntries', event.target.value),
+                }),
+              ),
+            ),
+          ),
+          h('div', { className: 'rws-hint', style: { paddingBottom: 10 } }, t('maxEntriesHint')),
+        ),
         h(
           'div',
           { className: 'rws-btns', style: { marginTop: 16 } },
           h(Btn, { kind: 'primary', onClick: onSave, disabled: Boolean(busy) }, busy === 'save' ? t('saving') : t('save')),
-          h(Btn, { onClick: onTest, disabled: Boolean(busy) || !form.serverId }, testing ? t('testing') : t('test')),
+          h(Btn, { onClick: onTest, disabled: Boolean(busy) || !form.serverId }, testing ? (testingElapsed ? `${t('testing')} ${testingElapsed}` : t('testing')) : t('test')),
           saveHint ? h('span', { className: saveHintClass }, saveHint) : null,
           dirty && !saveHint ? h('span', { className: 'rws-hint' }, t('formDirty')) : null,
         ),
-        h(ServerTestCard, { t, result: testResult, onCreateDir, busy }),
+        h(ServerTestCard, {
+          t,
+          result: testResult,
+          error: testError,
+          onCreateDir,
+          onRetest: onRetryTest,
+          busy,
+          hasRemoteDir: Boolean(form.remoteDir),
+        }),
         view?.server?.host
           ? h(
               'div',
@@ -1512,12 +2855,15 @@ window.__ModuleLoader__.load({
       editor,
       busy,
       testResult,
+      testError,
+      testingElapsed,
       onNew,
       onEdit,
       onDelete,
       onChange,
       onSave,
       onTest,
+      onRetest,
       onCancel,
       onTrust,
       trustBusy,
@@ -1616,11 +2962,11 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'rws-btns', style: { marginTop: 16 } },
             h(Btn, { kind: 'primary', onClick: onSave, disabled: Boolean(busy) }, busy === 'saveServer' ? t('saving') : t('saveServer')),
-            h(Btn, { onClick: onTest, disabled: Boolean(busy) }, busy === 'testServer' ? t('testing') : t('testServer')),
+            h(Btn, { onClick: onTest, disabled: Boolean(busy) }, busy === 'testServer' ? (testingElapsed ? `${t('testing')} ${testingElapsed}` : t('testing')) : t('testServer')),
             h(Btn, { onClick: onCancel, disabled: Boolean(busy) }, t('cancel')),
             editor.dirty ? h('span', { className: 'rws-hint' }, t('formDirty')) : null,
           ),
-          h(ServerTestCard, { t, result: testResult, busy }),
+          h(ServerTestCard, { t, result: testResult, error: testError, onRetest, busy, hasRemoteDir: false }),
           h('div', { className: 'rws-hint', style: { marginTop: 8 } }, t('serverTestHint')),
         )
       }
@@ -1650,7 +2996,8 @@ window.__ModuleLoader__.load({
                     h(
                       'div',
                       { className: 'rws-hint', style: { marginTop: 4 } },
-                      `${server.username}@${server.host}:${server.port} · ${authLabel(t, server.authType)}${server.hasPassword ? ' · 🔑' : ''}`,
+                      `${server.username}@${server.host}:${server.port} · ${authLabel(t, server.authType)}`,
+                      server.hasPassword || server.hasPassphrase ? ` · ${t('savedSecret')}` : '',
                     ),
                     h(
                       'div',
@@ -1662,7 +3009,7 @@ window.__ModuleLoader__.load({
                     'div',
                     { className: 'rws-btns' },
                     h(Btn, { small: true, onClick: () => onEdit(server) }, t('editServer')),
-                    h(Btn, { small: true, onClick: () => onDelete(server) }, t('deleteServer')),
+                    h(Btn, { small: true, kind: 'danger-outline', onClick: () => onDelete(server) }, t('deleteServer')),
                   ),
                 ),
               ),
@@ -1739,6 +3086,152 @@ window.__ModuleLoader__.load({
       ['type-mismatch', 'typeMismatch'],
     ]
 
+    const OP_PHASE_KEY = {
+      'waiting-lock': 'phaseWaitingLock',
+      connect: 'phaseConnect',
+      compare: 'phaseCompare',
+      apply: 'phaseApply',
+      cleanup: 'phaseCleanup',
+    }
+
+    function operationKindLabel(t, op) {
+      if (op.kind === 'manual-sync') return op.direction === 'pull' ? t('pull') : op.direction === 'push' ? t('push') : t('activeOperation')
+      if (op.kind === 'auto-sync') return t('autoSyncBadge')
+      if (op.kind === 'compare') return t('compare')
+      if (op.kind === 'startup-check') return t('startupCheckTitle')
+      return String(op.kind || '')
+    }
+
+    function lastUsedTimestamp(status) {
+      const values = [
+        status?.connection?.lastUsedAt,
+        status?.lastSync?.at,
+        status?.lastAutoSync?.lastRunAt,
+        status?.lastAutoSync?.at,
+        status?.lastDiff?.at,
+        status?.lastStartupCheck?.at,
+        Array.isArray(status?.activity) && status.activity[0] ? status.activity[0].at : null,
+      ].filter((value) => typeof value === 'number' && value > 0)
+      return values.length > 0 ? Math.max(...values) : null
+    }
+
+    function ActiveOperationCard({ t, op, cancelling, onCancel }) {
+      const elapsed = useElapsed(op.startedAt)
+      const total = Number(op.total) || 0
+      const processed = Number(op.processed) || 0
+      const percent = total > 0 ? Math.min(100, Math.max(2, Math.round((processed / total) * 100))) : op.phase === 'waiting-lock' ? 6 : 30
+      const phaseKey = OP_PHASE_KEY[op.phase]
+      return h(
+        'div',
+        { className: 'rws-active-card', role: 'status' },
+        h(
+          'div',
+          { className: 'rws-active-head' },
+          h(
+            'div',
+            { style: { minWidth: 0 } },
+            h('div', { className: 'rws-label' }, `${t('activeOperation')} · ${operationKindLabel(t, op)}`),
+            h(
+              'div',
+              { className: 'rws-hint' },
+              [
+                phaseKey ? t(phaseKey) : op.phase,
+                total > 0 ? fill(t('processedOf'), { processed, total }) : null,
+                fill(t('elapsed'), { elapsed }),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            ),
+          ),
+          onCancel
+            ? h(
+                Btn,
+                { small: true, kind: 'danger-outline', onClick: onCancel, disabled: Boolean(cancelling) },
+                cancelling ? t('cancelling') : t('cancelOperation'),
+              )
+            : null,
+        ),
+        h(
+          'div',
+          { className: 'rws-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent },
+          h('div', { className: 'rws-progress-fill', style: { width: `${percent}%` } }),
+        ),
+        h('div', { className: 'rws-hint', style: { marginTop: 4 } }, t('activeOperationHint')),
+      )
+    }
+
+    function ActionRow({ t, action }) {
+      const danger = DANGER_ACTIONS.has(action.kind)
+      const kindLabel = t(ACTION_KIND_KEY[action.kind] || 'actionSkip')
+      const target = action.target === 'local' ? t('targetLocal') : action.target === 'remote' ? t('targetRemote') : ''
+      return h(
+        'div',
+        { className: 'rws-action-row' },
+        h(
+          'span',
+          { className: `rws-action-kind${danger ? ' rws-action-kind-danger' : action.kind === 'skip' ? ' rws-action-kind-warn' : ''}` },
+          kindLabel,
+        ),
+        h('span', { className: 'rws-action-path', title: action.path }, action.path),
+        target ? h('span', { className: 'rws-action-meta' }, target) : null,
+        typeof action.bytes === 'number' ? h('span', { className: 'rws-action-meta' }, fmtBytes(action.bytes)) : null,
+        action.backup ? h('span', { className: 'rws-action-meta' }, t('backupMark')) : null,
+      )
+    }
+
+    function PlanSummaryCard({ t, title, plan }) {
+      if (!plan) return null
+      const description = plan.description?.[activeLocaleCode()] || plan.description?.zh || null
+      const summary = plan.summary || {}
+      const counts = ['create', 'overwrite', 'delete', 'mkdir', 'rmdir', 'skip']
+        .map((kind) => [kind, Number(summary[kind]) || 0])
+        .filter(([, count]) => count > 0)
+      return h(
+        'div',
+        { className: 'rws-plan-card' },
+        h('div', { className: 'rws-label' }, title),
+        counts.length
+          ? h(
+              'div',
+              { className: 'rws-stats' },
+              counts.map(([kind, count]) =>
+                h('span', { key: kind, className: `rws-stat${DANGER_ACTIONS.has(kind) ? ' rws-danger-text' : ''}` }, `${t(ACTION_KIND_KEY[kind])} ${count}`),
+              ),
+            )
+          : h('div', { className: 'rws-hint', style: { marginTop: 6 } }, t('noActionPreview')),
+        description && Array.isArray(description.lines)
+          ? h(
+              'ul',
+              { className: 'rws-plan-lines' },
+              description.lines.slice(0, 6).map((line, index) => h('li', { key: index }, line)),
+            )
+          : null,
+        summary.bytes ? h('div', { className: 'rws-hint', style: { marginTop: 6 } }, `${t('bytes')}: ${fmtBytes(summary.bytes)}`) : null,
+      )
+    }
+
+    function PreviewActions({ t, actions, expanded, onToggle }) {
+      const list = Array.isArray(actions) ? actions : []
+      if (list.length === 0) return null
+      const shown = expanded ? list.slice(0, 30) : list.slice(0, 5)
+      return h(
+        'div',
+        null,
+        h(
+          'div',
+          { className: 'rws-btns', style: { marginTop: 8 } },
+          h('span', { className: 'rws-label', style: { flex: 1 } }, fill(t('previewActions'), { count: list.length })),
+          h(Btn, { small: true, onClick: onToggle }, expanded ? t('previewActionsCollapse') : t('previewActionsToggle')),
+        ),
+        h(
+          'div',
+          { className: 'rws-action-list' },
+          shown.map((action, index) => h(ActionRow, { key: `${action.kind}:${action.path}:${index}`, t, action })),
+        ),
+        list.length > 30 ? h('div', { className: 'rws-hint' }, fill(t('previewActionsMore'), { count: list.length - 30 })) : null,
+      )
+    }
+
     function SyncView({
       t,
       configured,
@@ -1752,6 +3245,11 @@ window.__ModuleLoader__.load({
       syncing,
       onConfirm,
       onCancelPreview,
+      onCancelOperation,
+      cancelling,
+      busyStartedAt,
+      syncTrouble,
+      onRecompare,
       syncResult,
       deleteExtras,
       setDeleteExtras,
@@ -1772,6 +3270,8 @@ window.__ModuleLoader__.load({
       onBatchResolve,
       onBatchExclude,
       batchBusy,
+      batchProgress,
+      batchFailures,
     }) {
       const entries = useMemo(() => (diff && Array.isArray(diff.entries) ? diff.entries : []), [diff])
       const selectedSet = useMemo(() => new Set(selectedPaths || []), [selectedPaths])
@@ -1783,7 +3283,24 @@ window.__ModuleLoader__.load({
           return true
         })
       }, [entries, filterText, kindFilter])
+      const [previewExpanded, setPreviewExpanded] = useState(false)
+      const [warningsOpen, setWarningsOpen] = useState(false)
+      const [autoSyncErrorsOpen, setAutoSyncErrorsOpen] = useState(false)
+      const [failuresOpen, setFailuresOpen] = useState(false)
+      const [batchFailuresOpen, setBatchFailuresOpen] = useState(false)
+      const [deleteConfirm, setDeleteConfirm] = useState(false)
+      const syncElapsed = useElapsed(syncing ? busyStartedAt : null)
+      const compareElapsed = useElapsed(comparing ? busyStartedAt : null)
+      useEffect(() => {
+        setPreviewExpanded(false)
+      }, [preview])
+      const visiblePaths = useMemo(() => new Set(visible.map((entry) => entry.path)), [visible])
+      const selectedHidden = useMemo(
+        () => (selectedPaths || []).filter((path) => !visiblePaths.has(path)).length,
+        [selectedPaths, visiblePaths],
+      )
       const allVisibleSelected = visible.length > 0 && visible.every((entry) => selectedSet.has(entry.path))
+      const activeOps = Array.isArray(status?.active) ? status.active : []
       if (!configured) {
         return h(
           'div',
@@ -1792,20 +3309,103 @@ window.__ModuleLoader__.load({
           h(Btn, { kind: 'primary', onClick: onGoConfigure }, t('goConfigure')),
         )
       }
-      const stats = diff?.stats
+      const stats = diff?.stats || (entries.length > 0 ? recountDiffStats(entries, null) : null)
       const selectedCount = (selectedPaths || []).length
       const filtered = Boolean(String(filterText || '').trim() || (kindFilter && kindFilter !== 'all'))
+      const filteredHidden = filtered && entries.length > visible.length ? entries.length - visible.length : 0
+      const notLoaded = Math.max(0, Number(diff?.truncated) || 0)
+      const lastUsed = lastUsedTimestamp(status)
+      const healthState = status?.autoSyncHealth?.state || (status?.autoSync ? (status?.watching === false ? 'stopped' : 'active') : 'off')
+      const healthKey =
+        healthState === 'off' ? 'autoSyncHealthOff' : healthState === 'degraded' ? 'autoSyncHealthDegraded' : healthState === 'stopped' ? 'autoSyncHealthStopped' : 'autoSyncHealthActive'
+      const watcherStopped = Boolean(status?.autoSync) && healthState === 'stopped'
+      const fmtTime = (value) => (value ? formatDateTime(value) : '—')
+      const planActions = Array.isArray(preview?.plan?.actions) ? preview.plan.actions : []
+      const previewDescription = preview?.description?.[activeLocaleCode()] || preview?.description?.zh || null
+      const previewSummary = preview?.plan?.summary || {}
+      const previewCounts = ['create', 'overwrite', 'delete', 'mkdir', 'rmdir', 'skip']
+        .map((kind) => [kind, Number(previewSummary[kind]) || 0])
+        .filter(([, count]) => count > 0)
+      const consequence = preview && !previewDescription ? consequenceLines(t, preview.direction, preview.plan, deleteExtras, backupEnabled) : []
+      const autoSync = status?.lastAutoSync || null
+      const autoSyncFailures = Array.isArray(autoSync?.failed) ? autoSync.failed : []
+      const autoSyncErrors = Array.isArray(autoSync?.errors) ? autoSync.errors : []
+      const healthPending = Number(status?.autoSyncHealth?.pendingFiles) || 0
+      const healthFailures = Number(status?.autoSyncHealth?.consecutiveFailures) || 0
+      const lastSync = status?.lastSync || null
+      const syncResultValue = syncResult?.result || null
+      const startupCheck = status?.lastStartupCheck || null
+      const activity = Array.isArray(status?.activity) ? status.activity : []
+      const confirmDisabled = Boolean(syncing) || Boolean(syncTrouble)
+      // The status poll may lag a just-started operation by a few seconds; show
+      // a local card so elapsed time and cancel are available immediately.
+      const localSyncing = Boolean(syncing) && !activeOps.some((op) => op.kind === 'manual-sync')
+      const localComparing = Boolean(comparing) && !activeOps.some((op) => op.kind === 'compare')
+      const visibleEmpty = visible.length === 0
       return h(
         'div',
         { className: 'rws-scroll' },
+        activeOps.map((op) =>
+          h(ActiveOperationCard, { key: op.id || `${op.kind}:${op.startedAt}`, t, op, cancelling, onCancel: onCancelOperation }),
+        ),
+        localSyncing
+          ? h(ActiveOperationCard, {
+              t,
+              op: {
+                id: 'local-sync',
+                kind: 'manual-sync',
+                direction: preview?.direction || null,
+                startedAt: busyStartedAt || Date.now(),
+                processed: 0,
+                total: 0,
+                waiting: false,
+              },
+              cancelling,
+              onCancel: onCancelOperation,
+            })
+          : null,
+        localComparing
+          ? h(ActiveOperationCard, {
+              t,
+              op: { id: 'local-compare', kind: 'compare', startedAt: busyStartedAt || Date.now(), processed: 0, total: 0, waiting: false },
+              cancelling,
+              onCancel: onCancelOperation,
+            })
+          : null,
+        syncTrouble
+          ? h(
+              'div',
+              { className: 'rws-sticky', role: 'alert' },
+              h('div', { className: 'rws-label' }, fill(t('syncTrouble'), { message: syncTrouble.message || '' })),
+              h('div', { className: 'rws-hint', style: { marginTop: 4 } }, t('syncTroubleHint')),
+              h('div', { className: 'rws-btns', style: { marginTop: 8 } }, h(Btn, { small: true, kind: 'primary', onClick: onRecompare }, t('recompare'))),
+            )
+          : null,
+        watcherStopped
+          ? h(
+              'div',
+              { className: 'rws-banner rws-banner-warn' },
+              h('div', null, h('div', null, t('watcherStopped')), h('div', { className: 'rws-hint' }, t('watcherStoppedHint'))),
+              h('div', { className: 'rws-banner-actions' }, h(Btn, { small: true, onClick: onCompare }, t('recompare'))),
+            )
+          : null,
         h(
           'div',
           { className: 'rws-stats' },
-          h('div', { className: 'rws-stat' }, `${t('connection')}: ${status?.connection?.connected ? t('connected') : t('disconnected')}`),
+          h(
+            'div',
+            { className: 'rws-stat' },
+            status?.connection?.connected
+              ? `${t('connection')}: ${t('connected')}`
+              : lastUsed
+                ? `${t('connection')}: ${fill(t('connectionOnDemand'), { time: formatClock(lastUsed) })}`
+                : `${t('connection')}: ${t('connectionNeverUsed')}`,
+          ),
           h('div', { className: 'rws-stat' }, `${t('autoSyncState')}: ${status?.autoSync ? t('autoSyncOn') : t('autoSyncOff')}`),
-          diff
-            ? h('div', { className: 'rws-stat' }, diff.hasMismatch ? fill(t('mismatch'), { count: diff.total }) : t('inSync'))
+          status?.autoSync
+            ? h('div', { className: `rws-stat${healthState === 'degraded' || healthState === 'stopped' ? ' rws-warn-text' : ''}` }, t(healthKey))
             : null,
+          diff ? h('div', { className: 'rws-stat' }, diff.hasMismatch ? fill(t('mismatch'), { count: diff.total }) : t('inSync')) : null,
           diff?.perf
             ? h('div', { className: 'rws-stat rws-perf' }, fill(t('perfLabel'), { total: diff.perf.totalMs, scan: diff.perf.scanMs, method: diff.perf.remoteMethod }))
             : null,
@@ -1813,7 +3413,13 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'rws-btns', style: { margin: '4px 0 10px' } },
-          h(Btn, { kind: 'primary', onClick: onCompare, disabled: comparing || syncing || Boolean(batchBusy) }, comparing ? t('comparing') : t('compare')),
+          h(
+            Btn,
+            { kind: 'primary', onClick: onCompare, disabled: comparing || syncing || Boolean(batchBusy) },
+            comparing ? `${t('comparing')} ${compareElapsed}` : t('compare'),
+          ),
+          diff ? h('span', { className: 'rws-hint' }, fill(t('diffAt'), { time: fmtTime(diff.at) })) : null,
+          diff ? h('span', { className: 'rws-hint rws-muted-text' }, t('diffLimitNote')) : null,
           dirty ? h('span', { className: 'rws-hint' }, t('syncUsesSaved')) : null,
         ),
         !diff
@@ -1830,8 +3436,47 @@ window.__ModuleLoader__.load({
                   different: stats?.different || 0,
                   typeMismatch: stats?.typeMismatch || 0,
                 }),
+                h('span', { className: 'rws-hint', style: { marginLeft: 8 } }, fill(t('totalEntries'), { count: diff.total || entries.length })),
+                h(
+                  'span',
+                  { className: 'rws-hint', style: { marginLeft: 8 } },
+                  `${t('localOnlyDir')} ${stats?.localOnlyDirs || 0} · ${t('remoteOnlyDir')} ${stats?.remoteOnlyDirs || 0} · ${t('kindDirs')} ${(stats?.localOnlyDirs || 0) + (stats?.remoteOnlyDirs || 0)}`,
+                ),
               ),
+              filtered ? h('div', { className: 'rws-filter-note' }, fill(t('filterScope'), { total: diff.total || entries.length })) : null,
               entries.length > 0 ? h('div', { className: 'rws-hint', style: { margin: '4px 0 2px' } }, t('perFileHint')) : null,
+              diff.plans
+                ? h(
+                    'div',
+                    null,
+                    h('div', { className: 'rws-label', style: { marginTop: 8 } }, t('planCardsTitle')),
+                    h(
+                      'div',
+                      { className: 'rws-plan-grid' },
+                      h(PlanSummaryCard, { t, title: t('planPushTitle'), plan: diff.plans.push }),
+                      h(PlanSummaryCard, { t, title: t('planPullTitle'), plan: diff.plans.pull }),
+                    ),
+                  )
+                : null,
+              Array.isArray(diff.warnings) && diff.warnings.length > 0
+                ? h(
+                    'div',
+                    { className: 'rws-card' },
+                    h(
+                      'div',
+                      { className: 'rws-btns' },
+                      h('div', { className: 'rws-label', style: { flex: 1 } }, fill(t('warningsTitle'), { count: diff.warnings.length })),
+                      h(Btn, { small: true, onClick: () => setWarningsOpen((value) => !value) }, warningsOpen ? t('hideDetails') : t('warningsToggle')),
+                    ),
+                    warningsOpen
+                      ? h(
+                          'ul',
+                          { className: 'rws-preview-list' },
+                          diff.warnings.slice(0, 30).map((warning, index) => h('li', { key: index, className: 'rws-warn-text' }, warning)),
+                        )
+                      : null,
+                  )
+                : null,
               entries.length > 0
                 ? h(
                     'div',
@@ -1861,75 +3506,176 @@ window.__ModuleLoader__.load({
                           small: true,
                           onClick: () => onSelectVisible(visible, !allVisibleSelected),
                           disabled: visible.length === 0,
+                          title: t('selectFilteredHint'),
                         },
-                        allVisibleSelected ? t('unselectVisible') : t('selectVisible'),
+                        allVisibleSelected ? t('unselectAllFiltered') : t('selectAllFiltered'),
                       ),
                     ),
+                    h('div', { className: 'rws-hint', style: { margin: '0 0 6px' } }, t('selectFilteredHint')),
                     selectedCount > 0
                       ? h(
                           'div',
                           { className: 'rws-select-bar' },
-                          h('div', { className: 'rws-label' }, fill(t('selectedCount'), { count: selectedCount })),
+                          h(
+                            'div',
+                            { className: 'rws-btns' },
+                            h('span', { className: 'rws-label' }, fill(t('selectedCount'), { count: selectedCount })),
+                            selectedHidden > 0 ? h('span', { className: 'rws-hint rws-warn-text' }, fill(t('filteredHidden'), { count: selectedHidden })) : null,
+                          ),
+                          h('div', { className: 'rws-hint', style: { marginTop: 4 } }, t('batchAcceptHint')),
                           h(
                             'div',
                             { className: 'rws-btns', style: { marginTop: 8 } },
-                            h(Btn, { small: true, kind: 'primary', onClick: () => onBatchPreview('push'), disabled: Boolean(batchBusy) }, t('pushSelected')),
+                            h(
+                              Btn,
+                              { small: true, kind: 'primary', onClick: () => onBatchPreview('push'), disabled: Boolean(batchBusy) },
+                              t('pushSelected'),
+                            ),
                             h(Btn, { small: true, onClick: () => onBatchPreview('pull'), disabled: Boolean(batchBusy) }, t('pullSelected')),
-                            h(Btn, { small: true, onClick: () => onBatchResolve('push'), disabled: Boolean(batchBusy) }, t('acceptLocalSelected')),
-                            h(Btn, { small: true, onClick: () => onBatchResolve('pull'), disabled: Boolean(batchBusy) }, t('acceptRemoteSelected')),
-                            h(Btn, { small: true, onClick: onBatchExclude, disabled: Boolean(batchBusy) }, batchBusy === 'exclude' ? t('batchWorking') : t('excludeSelected')),
+                            h(
+                              Btn,
+                              { small: true, kind: 'danger-outline', onClick: () => onBatchResolve('push'), disabled: Boolean(batchBusy) },
+                              t('acceptLocalSelected'),
+                            ),
+                            h(
+                              Btn,
+                              { small: true, kind: 'danger-outline', onClick: () => onBatchResolve('pull'), disabled: Boolean(batchBusy) },
+                              t('acceptRemoteSelected'),
+                            ),
+                            h(
+                              Btn,
+                              { small: true, kind: 'warn-outline', onClick: onBatchExclude, disabled: Boolean(batchBusy) },
+                              batchBusy === 'exclude' ? t('batchWorking') : t('excludeSelected'),
+                            ),
                             h(Btn, { small: true, onClick: onClearSelection, disabled: Boolean(batchBusy) }, t('clearSelection')),
                           ),
+                          batchProgress
+                            ? h(
+                                'div',
+                                { style: { marginTop: 8 } },
+                                h(
+                                  'div',
+                                  { className: 'rws-hint' },
+                                  fill(t('batchAcceptProgress'), {
+                                    done: Number(batchProgress.done) || 0,
+                                    total: Number(batchProgress.total) || 0,
+                                  }),
+                                ),
+                                h(
+                                  'div',
+                                  { className: 'rws-progress', role: 'progressbar' },
+                                  h('div', {
+                                    className: 'rws-progress-fill',
+                                    style: {
+                                      width: `${
+                                        batchProgress.total > 0
+                                          ? Math.min(100, Math.round(((Number(batchProgress.done) || 0) / batchProgress.total) * 100))
+                                          : 0
+                                      }%`,
+                                    },
+                                  }),
+                                ),
+                              )
+                            : null,
+                          Array.isArray(batchFailures) && batchFailures.length > 0
+                            ? h(
+                                'div',
+                                { style: { marginTop: 8 } },
+                                h(
+                                  'div',
+                                  { className: 'rws-btns' },
+                                  h('span', { className: 'rws-hint rws-danger-text', style: { flex: 1 } }, fill(t('batchFailures'), { count: batchFailures.length })),
+                                  h(
+                                    Btn,
+                                    { small: true, onClick: () => setBatchFailuresOpen((value) => !value) },
+                                    batchFailuresOpen ? t('hideDetails') : t('showDetails'),
+                                  ),
+                                ),
+                                batchFailuresOpen
+                                  ? h(
+                                      'ul',
+                                      { className: 'rws-preview-list' },
+                                      batchFailures.slice(0, 100).map((item, index) =>
+                                        h('li', { key: index, className: 'rws-danger-text' }, `${item.path}: ${item.message || item.code || ''}`),
+                                      ),
+                                    )
+                                  : null,
+                              )
+                            : null,
                         )
                       : null,
                     h(
                       'div',
                       { className: 'rws-diff-list' },
-                      visible.length === 0
-                        ? h('div', { className: 'rws-empty' }, filtered ? t('noFilterMatch') : t('inSync'))
-                        : visible.slice(0, 500).map((entry) => {
-                            const isDirEntry =
-                              String(entry.kind).endsWith('-dir') || entry.localType === 'dir' || entry.remoteType === 'dir'
-                            const canView = !isDirEntry
+                      visibleEmpty
+                        ? h('div', { className: 'rws-empty' }, filtered && entries.length > 0 ? t('noFilterMatch') : t('inSync'))
+                        : visible.map((entry) => {
+                            const dirEntry = isDirEntry(entry)
+                            const mismatchEntry = entry.kind === 'type-mismatch'
+                            const canView = !dirEntry && !mismatchEntry
                             const checked = selectedSet.has(entry.path)
                             const excluding = excludingPath === entry.path
                             return h(
                               'div',
-                              { key: `${entry.kind}:${entry.path}`, className: `rws-diff-item${checked ? ' rws-diff-item-selected' : ''}` },
-                              h('input', {
-                                type: 'checkbox',
-                                className: 'rws-check',
-                                checked,
-                                disabled: Boolean(batchBusy),
-                                onChange: () => onToggleSelected(entry.path),
-                                'aria-label': entry.path,
-                              }),
-                              h('span', { className: 'rws-diff-kind' }, t(KIND_LABEL[entry.kind] || 'different')),
+                              { key: `${entry.kind}:${entry.path}` },
                               h(
-                                'span',
-                                {
-                                  className: 'rws-diff-path',
-                                  title: entry.path,
-                                  style: canView ? { cursor: 'pointer' } : undefined,
-                                  onClick: canView ? () => onOpenFileDiff(entry) : undefined,
-                                },
-                                entry.path,
-                              ),
-                              h('span', { className: 'rws-diff-size' }, `${fmtBytes(entry.localSize ?? entry.remoteSize ?? 0)}`),
-                              h(
-                                'span',
-                                { className: 'rws-diff-actions' },
-                                canView ? h(Btn, { small: true, onClick: () => onOpenFileDiff(entry) }, t('viewDiff')) : null,
+                                'div',
+                                { className: `rws-diff-item${checked ? ' rws-diff-item-selected' : ''}` },
+                                h('input', {
+                                  type: 'checkbox',
+                                  className: 'rws-check',
+                                  checked,
+                                  disabled: Boolean(batchBusy),
+                                  onChange: () => onToggleSelected(entry.path),
+                                  'aria-label': entry.path,
+                                }),
+                                h('span', { className: 'rws-diff-kind' }, t(KIND_LABEL[entry.kind] || 'different')),
                                 h(
-                                  Btn,
-                                  { small: true, onClick: () => onExclude(entry), disabled: excluding || Boolean(batchBusy) },
-                                  excluding ? t('excluding') : t('excludeItem'),
+                                  'span',
+                                  {
+                                    className: 'rws-diff-path',
+                                    title: mismatchEntry ? `${t('typeMismatchWhy')} ${t('typeMismatchAction')}` : entry.path,
+                                    style: canView ? { cursor: 'pointer' } : undefined,
+                                    onClick: canView ? () => onOpenFileDiff(entry) : undefined,
+                                  },
+                                  entry.path,
+                                ),
+                                h('span', { className: 'rws-diff-size' }, entrySizeLabel(entry)),
+                                h(
+                                  'span',
+                                  { className: 'rws-diff-actions' },
+                                  canView ? h(Btn, { small: true, onClick: () => onOpenFileDiff(entry) }, t('viewDiff')) : null,
+                                  mismatchEntry
+                                    ? h('span', { className: 'rws-hint rws-warn-text', style: { fontSize: 11 } }, t('typeMismatchAction'))
+                                    : null,
+                                  dirEntry ? h('span', { className: 'rws-hint', style: { fontSize: 11 } }, t('directoryDiff')) : null,
+                                  h(
+                                    Btn,
+                                    { small: true, kind: 'warn-outline', onClick: () => onExclude(entry), disabled: excluding || Boolean(batchBusy) },
+                                    excluding ? t('excluding') : mismatchEntry ? t('excludeItem') : dirEntry ? t('excludeDir') : t('excludeItem'),
+                                  ),
                                 ),
                               ),
+                              mismatchEntry
+                                ? h(
+                                    'div',
+                                    { className: 'rws-hint rws-warn-text', style: { padding: '0 10px 5px' } },
+                                    `${t('typeMismatchWhy')} ${t('typeMismatchAction')}`,
+                                  )
+                                : null,
                             )
                           }),
-                      diff.truncated || visible.length > 500
-                        ? h('div', { className: 'rws-empty' }, fill(t('showMore'), { count: Math.max(0, visible.length - 500) + (diff.truncated || 0) }))
+                      filteredHidden > 0 || notLoaded > 0 || (diff.truncated && visibleEmpty)
+                        ? h(
+                            'div',
+                            { className: 'rws-empty' },
+                            [
+                              filteredHidden > 0 ? fill(t('filteredHidden'), { count: filteredHidden }) : null,
+                              notLoaded > 0 ? fill(t('notLoadedHint'), { count: notLoaded }) : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · '),
+                          )
                         : null,
                     ),
                   )
@@ -1941,16 +3687,23 @@ window.__ModuleLoader__.load({
                     h('div', { className: 'rws-label' }, t('deleteExtras')),
                     h(
                       'div',
-                      { className: 'rws-btns', style: { marginTop: 8 } },
+                      { className: 'rws-inline', style: { marginTop: 8, alignItems: 'flex-start' } },
+                      h('input', {
+                        type: 'checkbox',
+                        className: 'rws-check',
+                        checked: Boolean(deleteExtras),
+                        onChange: (event) => {
+                          if (event.target.checked) setDeleteConfirm(true)
+                          else setDeleteExtras(false)
+                        },
+                        'aria-label': t('deleteExtras'),
+                      }),
                       h(
-                        'label',
-                        { className: 'rws-inline', style: { width: 'auto', cursor: 'pointer' } },
-                        h('input', {
-                          type: 'checkbox',
-                          checked: deleteExtras,
-                          onChange: (event) => setDeleteExtras(event.target.checked),
-                        }),
-                        h('span', { className: 'rws-hint' }, t('deleteExtrasHint')),
+                        'div',
+                        { style: { minWidth: 0 } },
+                        h('div', { className: 'rws-hint' }, t('deleteExtrasHint')),
+                        h('div', { className: 'rws-hint' }, t('deleteExtrasPushHint')),
+                        h('div', { className: 'rws-hint' }, t('deleteExtrasPullHint')),
                       ),
                     ),
                     h('div', { className: 'rws-hint', style: { marginTop: 8 } }, t('dangerWarning')),
@@ -1964,10 +3717,28 @@ window.__ModuleLoader__.load({
                       ),
                       h(
                         Btn,
-                        { onClick: () => onPreview('pull'), disabled: Boolean(syncing) || Boolean(batchBusy) || Boolean(preview) },
+                        { kind: 'danger-outline', onClick: () => onPreview('pull'), disabled: Boolean(syncing) || Boolean(batchBusy) || Boolean(preview) },
                         t('syncAllPull'),
                       ),
                     ),
+                    h(ConfirmDialog, {
+                      t,
+                      spec: deleteConfirm
+                        ? {
+                            title: t('deleteExtrasConfirmTitle'),
+                            body: t('deleteExtrasConfirmBody'),
+                            lines: [{ text: backupEnabled ? t('mergeBackupOn') : t('mergeBackupOff'), danger: !backupEnabled }],
+                            confirmLabel: t('confirmAction'),
+                            danger: true,
+                          }
+                        : null,
+                      onConfirm: () => {
+                        setDeleteConfirm(false)
+                        setDeleteExtras(true)
+                      },
+                      onCancel: () => setDeleteConfirm(false),
+                      busy: false,
+                    }),
                   )
                 : null,
             ),
@@ -1982,17 +3753,50 @@ window.__ModuleLoader__.load({
                   ? fill(t('previewSelected'), { count: preview.selected })
                   : fill(t('syncPreview'), { direction: preview.direction === 'push' ? t('push') : t('pull') }),
               ),
-              h(
-                'ul',
-                { className: 'rws-preview-list' },
-                consequenceLines(t, preview.direction, preview.plan, preview.plan?.deleteExtras, backupEnabled).map((line, index) => h('li', { key: index }, line)),
-              ),
+              previewCounts.length
+                ? h(
+                    'div',
+                    { className: 'rws-stats' },
+                    previewCounts.map(([kind, count]) =>
+                      h('span', { key: kind, className: `rws-stat${DANGER_ACTIONS.has(kind) ? ' rws-danger-text' : ''}` }, `${t(ACTION_KIND_KEY[kind])} ${count}`),
+                    ),
+                  )
+                : null,
+              previewDescription && Array.isArray(previewDescription.lines)
+                ? h(
+                    'div',
+                    null,
+                    h('div', { className: 'rws-label', style: { marginTop: 6 } }, t('previewDescription')),
+                    h(
+                      'ul',
+                      { className: 'rws-preview-list' },
+                      previewDescription.lines.map((line, index) => h('li', { key: index }, line)),
+                    ),
+                  )
+                : h(
+                    'ul',
+                    { className: 'rws-preview-list' },
+                    consequence.map((line, index) => h('li', { key: index }, line)),
+                  ),
+              h(PreviewActions, {
+                t,
+                actions: planActions,
+                expanded: previewExpanded,
+                onToggle: () => setPreviewExpanded((value) => !value),
+              }),
+              !previewDescription && !backupEnabled ? h('div', { className: 'rws-hint rws-warn-text' }, t('consequenceNoBackup')) : null,
               h(
                 'div',
                 { className: 'rws-btns', style: { marginTop: 10 } },
-                h(Btn, { kind: 'danger', onClick: onConfirm, disabled: Boolean(syncing) }, syncing ? t('executing') : t('confirmSync')),
+                h(
+                  Btn,
+                  { kind: 'danger', onClick: onConfirm, disabled: confirmDisabled, title: syncTrouble ? t('staleConfirmDisabled') : undefined },
+                  syncing ? `${t('executing')} ${syncElapsed}` : t('confirmSync'),
+                ),
                 h(Btn, { onClick: onCancelPreview, disabled: Boolean(syncing) }, t('closePreview')),
+                syncTrouble ? h('span', { className: 'rws-hint rws-danger-text' }, t('staleConfirmDisabled')) : null,
               ),
+              preview.direction === 'pull' ? h('div', { className: 'rws-hint' }, t('deleteExtrasPullHint')) : h('div', { className: 'rws-hint' }, t('deleteExtrasPushHint')),
             )
           : null,
         syncResult
@@ -2000,36 +3804,131 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'rws-card' },
               h('div', { className: 'rws-label' }, t('syncDone')),
-              h(
-                'div',
-                { className: 'rws-hint' },
-                `applied ${syncResult.result?.applied ?? 0}${syncResult.result?.failed?.length ? ` · ${fill(t('syncFailedCount'), { count: syncResult.result.failed.length })}` : ''}`,
-              ),
-              syncResult.result?.failed?.length
+              h('div', { className: 'rws-hint', style: { marginTop: 6 } }, fill(t('partialResult'), {
+                applied: syncResultValue?.applied ?? 0,
+                failed: syncResultValue?.failed?.length || 0,
+              })),
+              syncResultValue?.aborted ? h('div', { className: 'rws-hint rws-warn-text' }, fill(t('abortedResult'), {
+                applied: syncResultValue?.applied ?? 0,
+                failed: syncResultValue?.failed?.length || 0,
+              })) : null,
+              syncResultValue?.failed?.length
                 ? h(
-                    'ul',
-                    { className: 'rws-preview-list' },
-                    syncResult.result.failed.slice(0, 10).map((item, index) => h('li', { key: index }, `${item.path}: ${item.error}`)),
+                    'div',
+                    null,
+                    h(
+                      'div',
+                      { className: 'rws-btns', style: { marginTop: 6 } },
+                      h('span', { className: 'rws-hint rws-danger-text', style: { flex: 1 } }, fill(t('batchFailures'), { count: syncResultValue.failed.length })),
+                      h(Btn, { small: true, onClick: () => setFailuresOpen((value) => !value) }, failuresOpen ? t('hideDetails') : t('showDetails')),
+                    ),
+                    failuresOpen
+                      ? h(
+                          'ul',
+                          { className: 'rws-preview-list' },
+                          syncResultValue.failed.slice(0, 100).map((item, index) =>
+                            h('li', { key: index, className: 'rws-danger-text' }, `${item.path}: ${item.error || item.message || ''}`),
+                          ),
+                        )
+                      : null,
                   )
                 : null,
-              syncResult.result?.backupDir
-                ? h('div', { className: 'rws-hint', style: { marginTop: 6, wordBreak: 'break-all' } }, `${t('backupDir')}: ${syncResult.result.backupDir}`)
+              syncResultValue?.backupDir
+                ? h('div', { className: 'rws-hint', style: { marginTop: 6, wordBreak: 'break-all' } }, `${t('backupDir')}: ${syncResultValue.backupDir}`)
                 : null,
             )
           : null,
-        status?.lastAutoSync
+        lastSync
           ? h(
               'div',
               { className: 'rws-card' },
-              h('div', { className: 'rws-label' }, t('lastAutoSync')),
               h(
                 'div',
-                { className: 'rws-hint' },
-                `push ${status.lastAutoSync.pushed || 0} · delete ${status.lastAutoSync.deleted || 0} · skip ${status.lastAutoSync.skipped || 0}${status.lastAutoSync.failed?.length ? ` · failed ${status.lastAutoSync.failed.length}` : ''}`,
+                { className: 'rws-btns' },
+                h('div', { className: 'rws-label', style: { flex: 1 } }, t('lastSyncTitle')),
+                h('span', { className: 'rws-time' }, fmtTime(lastSync.at)),
               ),
+              h(
+                'div',
+                { className: 'rws-hint', style: { marginTop: 6 } },
+                `${lastSync.direction === 'pull' ? t('pull') : t('push')} · ${
+                  lastSync.aborted ? t('lastSyncAborted') : lastSync.ok === false || (lastSync.failed && lastSync.failed.length > 0) ? t('lastSyncFailed') : t('lastSyncOk')
+                } · ${fill(t('partialResult'), { applied: lastSync.applied ?? 0, failed: lastSync.failed?.length || 0 })}`,
+              ),
+              lastSync.backupDir ? h('div', { className: 'rws-hint', style: { wordBreak: 'break-all' } }, `${t('backupDir')}: ${lastSync.backupDir}`) : null,
             )
           : null,
-        status?.activity?.length
+        autoSync
+          ? h(
+              'div',
+              { className: 'rws-card' },
+              h(
+                'div',
+                { className: 'rws-btns' },
+                h('div', { className: 'rws-label', style: { flex: 1 } }, t('lastAutoSync')),
+                autoSync.at ? h('span', { className: 'rws-time' }, fill(t('lastAutoSyncAt'), { time: fmtTime(autoSync.at) })) : null,
+              ),
+              h(
+                'div',
+                { className: 'rws-hint', style: { marginTop: 6 } },
+                `${t('actionCreate')} ${autoSync.pushed || 0} · ${t('actionDelete')} ${autoSync.deleted || 0} · ${t('actionSkip')} ${autoSync.skipped || 0}`,
+              ),
+              healthPending > 0 ? h('div', { className: 'rws-hint' }, fill(t('lastAutoSyncPending'), { count: healthPending })) : null,
+              status?.autoSyncHealth?.lastError ? h('div', { className: 'rws-hint rws-danger-text' }, status.autoSyncHealth.lastError) : null,
+              autoSyncFailures.length > 0 || healthFailures > 0
+                ? h(
+                    'div',
+                    { style: { marginTop: 6 } },
+                    h(
+                      'div',
+                      { className: 'rws-btns' },
+                      h(
+                        'span',
+                        { className: 'rws-hint rws-danger-text', style: { flex: 1 } },
+                        fill(t('syncFailedCount'), { count: autoSyncFailures.length || healthFailures }),
+                      ),
+                      autoSyncErrors.length > 0
+                        ? h(Btn, { small: true, onClick: () => setAutoSyncErrorsOpen((value) => !value) }, autoSyncErrorsOpen ? t('hideDetails') : t('lastAutoSyncErrors'))
+                        : null,
+                    ),
+                    autoSyncErrorsOpen
+                      ? h(
+                          'ul',
+                          { className: 'rws-preview-list' },
+                          autoSyncErrors.slice(0, 30).map((line, index) => h('li', { key: index, className: 'rws-danger-text' }, line)),
+                        )
+                      : null,
+                  )
+                : null,
+            )
+          : null,
+        startupCheck
+          ? h(
+              'div',
+              { className: 'rws-card' },
+              h(
+                'div',
+                { className: 'rws-btns' },
+                h('div', { className: 'rws-label', style: { flex: 1 } }, t('startupCheckTitle')),
+                h(
+                  'span',
+                  { className: startupCheck.ok ? 'rws-time' : 'rws-time rws-danger-text' },
+                  startupCheck.ok
+                    ? fill(t('startupCheckOk'), { compared: startupCheck.comparedEntries || 0 })
+                    : startupCheck.cancelled
+                      ? t('startupCheckCancelled')
+                      : t('startupCheckFailed'),
+                ),
+              ),
+              h(
+                'div',
+                { className: 'rws-hint', style: { marginTop: 6 } },
+                fill(t('startupCheckAt'), { time: fmtTime(startupCheck.at), duration: formatDurationMs(startupCheck.durationMs) }),
+              ),
+              startupCheck.error ? h('div', { className: 'rws-hint rws-danger-text' }, startupCheck.error) : null,
+            )
+          : null,
+        activity.length
           ? h(
               'div',
               { className: 'rws-card' },
@@ -2037,7 +3936,14 @@ window.__ModuleLoader__.load({
               h(
                 'ul',
                 { className: 'rws-activity' },
-                status.activity.slice(0, 8).map((item, index) => h('li', { key: index }, item.text)),
+                activity.slice(0, 8).map((item, index) =>
+                  h(
+                    'li',
+                    { key: index },
+                    item.at ? h('span', { className: 'rws-time' }, `${formatClock(item.at)} `) : null,
+                    item.text,
+                  ),
+                ),
               ),
             )
           : null,
@@ -2052,24 +3958,33 @@ window.__ModuleLoader__.load({
       return {
         serverId: '',
         remoteDir: '',
-        excludes: '.git, node_modules, .dsh-remote-sync-backup',
+        excludes: ['.git', 'node_modules', '.dsh-remote-sync-backup'],
         autoSync: false,
         autoSyncDeletes: false,
         backup: true,
         allowExec: true,
+        manualDeleteExtras: false,
+        startupCheck: true,
+        backupKeep: 20,
+        maxEntries: 20000,
       }
     }
 
     function workspaceFormFromView(view) {
       const config = view?.config || {}
+      const excludes = Array.isArray(config.excludes) ? config.excludes : ['.git', 'node_modules', '.dsh-remote-sync-backup']
       return {
         serverId: config.serverId || view?.server?.id || '',
         remoteDir: config.remoteDir || '',
-        excludes: Array.isArray(config.excludes) ? config.excludes.join(', ') : '.git, node_modules, .dsh-remote-sync-backup',
+        excludes,
         autoSync: Boolean(config.autoSync),
         autoSyncDeletes: Boolean(config.autoSyncDeletes),
         backup: config.backup !== false,
         allowExec: config.allowExec !== false,
+        manualDeleteExtras: config.manualDeleteExtras === true,
+        startupCheck: config.startupCheck !== false,
+        backupKeep: clampInt(config.backupKeep, 0, 500, 20),
+        maxEntries: clampInt(config.maxEntries, 100, 200000, 20000),
       }
     }
 
@@ -2077,14 +3992,15 @@ window.__ModuleLoader__.load({
       return {
         serverId: form.serverId,
         remoteDir: form.remoteDir,
-        excludes: String(form.excludes || '')
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean),
+        excludes: (form.excludes || []).map((item) => String(item).trim()).filter(Boolean),
         autoSync: Boolean(form.autoSync),
         autoSyncDeletes: Boolean(form.autoSyncDeletes),
         backup: Boolean(form.backup),
         allowExec: Boolean(form.allowExec),
+        manualDeleteExtras: Boolean(form.manualDeleteExtras),
+        startupCheck: Boolean(form.startupCheck),
+        backupKeep: clampInt(form.backupKeep, 0, 500, 20),
+        maxEntries: clampInt(form.maxEntries, 100, 200000, 20000),
       }
     }
 
@@ -2128,26 +4044,33 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function RemoteSyncPanel({ t, mode, initialWorkspaceId, initialSessionId, onClose }) {
+    function RemoteSyncPanel({ t, mode, initialWorkspaceId, initialSessionId, initialTab, onClose }) {
       const initialPrefs = useMemo(() => readUiPrefs(), [])
       const [workspaces, setWorkspaces] = useState([])
       const [workspaceId, setWorkspaceId] = useState(initialWorkspaceId || initialPrefs.workspaceId || '')
       const [view, setView] = useState(null)
       const [form, setForm] = useState(emptyWorkspaceForm)
       const [dirty, setDirty] = useState(false)
-      const [tab, setTab] = useState(['connection', 'servers', 'sync'].includes(initialPrefs.tab) ? initialPrefs.tab : 'connection')
+      const [tab, setTab] = useState(() => {
+        if (['connection', 'servers', 'sync'].includes(initialTab)) return initialTab
+        return ['connection', 'servers', 'sync'].includes(initialPrefs.tab) ? initialPrefs.tab : 'connection'
+      })
       const [busy, setBusy] = useState('')
+      const [busyStartedAt, setBusyStartedAt] = useState(null)
       const [banner, setBanner] = useState(null)
       const [testResult, setTestResult] = useState(null)
+      const [testError, setTestError] = useState(null)
       const [status, setStatus] = useState(null)
       const [diff, setDiff] = useState(null)
       const [preview, setPreview] = useState(null)
       const [previewPaths, setPreviewPaths] = useState([])
       const [syncResult, setSyncResult] = useState(null)
-      const [deleteExtras, setDeleteExtras] = useState(true)
+      const [syncTrouble, setSyncTrouble] = useState(null)
+      const [cancelling, setCancelling] = useState(false)
       const [browseOpen, setBrowseOpen] = useState(false)
       const [serverEditor, setServerEditor] = useState(emptyServerEditor)
       const [serverTestResult, setServerTestResult] = useState(null)
+      const [serverTestError, setServerTestError] = useState(null)
       const [fileDiffOpen, setFileDiffOpen] = useState(false)
       const [fileDiffEntry, setFileDiffEntry] = useState(null)
       const [fileDiffData, setFileDiffData] = useState(null)
@@ -2161,18 +4084,57 @@ window.__ModuleLoader__.load({
       const [saveState, setSaveState] = useState('idle')
       const [lastSavedAt, setLastSavedAt] = useState(null)
       const [batchBusy, setBatchBusy] = useState('')
+      const [batchProgress, setBatchProgress] = useState(null)
+      const [batchFailures, setBatchFailures] = useState([])
+      const [excludeOrigins, setExcludeOrigins] = useState({})
+      const [confirmSpec, setConfirmSpec] = useState(null)
       const mountedRef = useRef(true)
       const autoComparedRef = useRef(new Set())
-      useEffect(() => () => { mountedRef.current = false }, [])
+      const formRef = useRef(form)
+      const dirtyRef = useRef(dirty)
+      const workspaceIdRef = useRef(workspaceId)
+      const closeRef = useRef(() => {})
+      formRef.current = form
+      dirtyRef.current = dirty
+      workspaceIdRef.current = workspaceId
+      useEffect(() => {
+        mountedRef.current = true
+        return () => {
+          mountedRef.current = false
+        }
+      }, [])
 
       const servers = useMemo(() => view?.servers || [], [view])
       const workspace = useMemo(() => workspaces.find((item) => item.id === workspaceId), [workspaces, workspaceId])
       const configured = Boolean(view?.configured)
+      const canAutoSave = Boolean(form.serverId && form.remoteDir)
+      const canAutoSaveRef = useRef(canAutoSave)
+      canAutoSaveRef.current = canAutoSave
 
-      const showError = (error) => {
-        const info = errInfo(error)
-        setBanner({ kind: 'error', text: info.message, code: info.code, details: info.details })
-      }
+      useEffect(() => {
+        setBusyStartedAt(busy ? Date.now() : null)
+      }, [busy])
+      const busyElapsed = useElapsed(busyStartedAt)
+
+      const showError = useCallback(
+        (error) => {
+          const info = errInfo(error)
+          setBanner({ kind: 'error', text: displayError(t, info), code: info.code, details: info.details })
+        },
+        [t],
+      )
+      const showOk = useCallback((text) => setBanner({ kind: 'ok', text }), [])
+      const showWarn = useCallback(
+        (text, actions) => setBanner({ kind: 'warn', text, actions }),
+        [],
+      )
+
+      // Success banners auto-dismiss after 3s; errors/warnings stay until replaced.
+      useEffect(() => {
+        if (!banner || banner.kind !== 'ok') return undefined
+        const timer = window.setTimeout(() => setBanner((current) => (current === banner ? null : current)), 3000)
+        return () => window.clearTimeout(timer)
+      }, [banner])
 
       const loadWorkspaces = useCallback(async () => {
         try {
@@ -2189,7 +4151,7 @@ window.__ModuleLoader__.load({
         } catch (error) {
           if (mountedRef.current) showError(error)
         }
-      }, [initialWorkspaceId])
+      }, [initialWorkspaceId, showError])
 
       useEffect(() => {
         void loadWorkspaces()
@@ -2197,7 +4159,7 @@ window.__ModuleLoader__.load({
 
       // Resolve a session-only opener (composer dock) to its workspace.
       useEffect(() => {
-        if (initialWorkspaceId || !initialSessionId) return
+        if (initialWorkspaceId || !initialSessionId) return undefined
         let cancelled = false
         void (async () => {
           try {
@@ -2212,44 +4174,57 @@ window.__ModuleLoader__.load({
         }
       }, [initialWorkspaceId, initialSessionId])
 
-      const reloadView = useCallback(async (id) => {
-        if (!id) return
-        setBusy('load')
-        try {
-          const value = await api(`config?workspaceId=${encodeURIComponent(id)}`)
-          if (!mountedRef.current) return
-          setView(value)
-          setForm(workspaceFormFromView(value))
-          setDirty(false)
-          setTestResult(null)
-          setDiff(null)
-          setPreview(null)
-          setPreviewPaths([])
-          setSyncResult(null)
-          setBanner(null)
-          setSelectedPaths([])
-          setBatchBusy('')
-          setSaveState('idle')
-          setLastSavedAt(null)
-          setServerEditor((current) => (current.open ? current : emptyServerEditor()))
-          setFileDiffOpen(false)
-          setFileDiffEntry(null)
-          setFileDiffData(null)
-          setFileDiffError(null)
-          setFileDiffBusy('')
-          if (!(value?.servers || []).length) setTab('servers')
+      const reloadView = useCallback(
+        async (id) => {
+          if (!id) return
+          setBusy('load')
           try {
-            const st = await api(`status?workspaceId=${encodeURIComponent(id)}`)
-            if (mountedRef.current) setStatus(st)
-          } catch {
-            /* status is advisory */
+            const value = await api(`config?workspaceId=${encodeURIComponent(id)}`)
+            if (!mountedRef.current) return
+            setView(value)
+            setForm(workspaceFormFromView(value))
+            setDirty(false)
+            setTestResult(null)
+            setTestError(null)
+            setDiff(null)
+            setPreview(null)
+            setPreviewPaths([])
+            setSyncResult(null)
+            setSyncTrouble(null)
+            setBanner(null)
+            setSelectedPaths([])
+            setBatchBusy('')
+            setBatchProgress(null)
+            setBatchFailures([])
+            setExcludeOrigins({})
+            setSaveState('idle')
+            setLastSavedAt(null)
+            setConfirmSpec(null)
+            setServerEditor((current) => (current.open ? current : emptyServerEditor()))
+            setServerTestResult(null)
+            setServerTestError(null)
+            setFileDiffOpen(false)
+            setFileDiffEntry(null)
+            setFileDiffData(null)
+            setFileDiffError(null)
+            setFileDiffBusy('')
+            setBrowseOpen(false)
+            if (!(value?.servers || []).length) setTab('servers')
+            if (value?.config?.excludesTruncated) showWarn(t('excludesTruncated'))
+            try {
+              const st = await api(`status?workspaceId=${encodeURIComponent(id)}`)
+              if (mountedRef.current) setStatus(st)
+            } catch {
+              /* status is advisory */
+            }
+          } catch (error) {
+            if (mountedRef.current) showError(error)
+          } finally {
+            if (mountedRef.current) setBusy('')
           }
-        } catch (error) {
-          if (mountedRef.current) showError(error)
-        } finally {
-          if (mountedRef.current) setBusy('')
-        }
-      }, [])
+        },
+        [showError, showWarn, t],
+      )
 
       useEffect(() => {
         if (workspaceId) void reloadView(workspaceId)
@@ -2263,103 +4238,187 @@ window.__ModuleLoader__.load({
         writeUiPrefs({ tab })
       }, [tab])
 
+      // The dock/footer can open the panel with a requested tab; if the panel is
+      // already open, switch to that tab instead of keeping the old one.
       useEffect(() => {
-        const onChange = () => {
-          if (workspaceId) {
-            void api(`status?workspaceId=${encodeURIComponent(workspaceId)}`)
-              .then((st) => mountedRef.current && setStatus(st))
-              .catch(() => {})
-          }
+        if (['connection', 'servers', 'sync'].includes(initialTab)) setTab(initialTab)
+      }, [initialTab])
+
+      const hasActiveOperation =
+        (Array.isArray(status?.active) && status.active.length > 0) || busy === 'sync' || busy === 'diff'
+      const refreshStatus = useCallback(async () => {
+        if (!workspaceIdRef.current) return
+        try {
+          const st = await api(`status?workspaceId=${encodeURIComponent(workspaceIdRef.current)}`)
+          if (mountedRef.current) setStatus(st)
+        } catch {
+          /* status is advisory */
         }
-        window.addEventListener('remote-workspace-sync:changed', onChange)
-        return () => window.removeEventListener('remote-workspace-sync:changed', onChange)
-      }, [workspaceId])
+      }, [])
+
+      // Poll faster while an operation is active so progress/elapsed stays live.
+      useEffect(() => {
+        if (!workspaceId) return undefined
+        if (hasActiveOperation) void refreshStatus()
+        const timer = window.setInterval(() => void refreshStatus(), hasActiveOperation ? 5000 : 15000)
+        return () => window.clearInterval(timer)
+      }, [workspaceId, hasActiveOperation, refreshStatus])
+
+      useEffect(() => {
+        const onChanged = () => void refreshStatus()
+        window.addEventListener('remote-workspace-sync:changed', onChanged)
+        return () => window.removeEventListener('remote-workspace-sync:changed', onChanged)
+      }, [refreshStatus])
 
       const update = (key, value) => {
         setForm((current) => ({ ...current, [key]: value }))
         setDirty(true)
         setSaveState('dirty')
         setTestResult(null)
+        setTestError(null)
       }
 
       const applyServers = (list) => {
         setView((current) => (current ? { ...current, servers: list } : current))
       }
 
-      const saveWorkspace = async (options = {}) => {
-        const silent = options.silent === true
-        if (!workspaceId) return
-        if (!form.serverId) {
-          if (!silent) {
-            setBanner({ kind: 'error', text: t('chooseServerFirst') })
-            setTab('servers')
+      const saveWorkspace = useCallback(
+        async (options = {}) => {
+          const silent = options.silent === true
+          const formValue = formRef.current
+          const id = workspaceIdRef.current
+          if (!id) return false
+          if (!formValue.serverId) {
+            if (!silent) {
+              setBanner({ kind: 'error', text: t('chooseServerFirst') })
+              setTab('servers')
+            }
+            return false
           }
-          return
-        }
-        if (!form.remoteDir) {
-          if (!silent) setBanner({ kind: 'error', text: t('required') })
-          return
-        }
-        if (silent) setSaveState('saving')
-        else setBusy('save')
-        try {
-          const value = await api('config', {
-            method: 'POST',
-            body: { workspaceId, config: workspaceConfigFromForm(form) },
-          })
-          if (!mountedRef.current) return
-          setView(value)
-          setForm(workspaceFormFromView(value))
-          setDirty(false)
-          setSaveState('saved')
-          setLastSavedAt(Date.now())
-          if (!silent) setBanner({ kind: 'ok', text: t('workspaceSaved') })
-          setStatus(await api(`status?workspaceId=${encodeURIComponent(workspaceId)}`).catch(() => null))
-          if (!silent) await loadWorkspaces()
-          notifyChanged()
-        } catch (error) {
-          if (mountedRef.current) {
-            setSaveState('error')
-            if (silent) setBanner({ kind: 'error', text: t('autoSaveError') })
-            else showError(error)
+          if (!formValue.remoteDir) {
+            if (!silent) setBanner({ kind: 'error', text: t('required') })
+            return false
           }
-        } finally {
-          if (mountedRef.current && !silent) setBusy('')
-        }
-      }
+          if (silent) setSaveState('saving')
+          else setBusy('save')
+          try {
+            const value = await api('config', {
+              method: 'POST',
+              body: { workspaceId: id, config: workspaceConfigFromForm(formValue) },
+            })
+            if (!mountedRef.current) return true
+            setView(value)
+            setForm(workspaceFormFromView(value))
+            setDirty(false)
+            setSaveState('saved')
+            setLastSavedAt(Date.now())
+            if (value?.config?.excludesTruncated) showWarn(t('excludesTruncated'))
+            else if (!silent) showOk(t('workspaceSaved'))
+            try {
+              const st = await api(`status?workspaceId=${encodeURIComponent(id)}`)
+              if (mountedRef.current) setStatus(st)
+            } catch {
+              /* status is advisory */
+            }
+            if (!silent) await loadWorkspaces()
+            notifyChanged()
+            return true
+          } catch (error) {
+            if (mountedRef.current) {
+              setSaveState('error')
+              if (silent) {
+                const info = errInfo(error)
+                setBanner({ kind: 'error', text: fill(t('saveFailed'), { message: displayError(t, info) }) })
+              } else {
+                showError(error)
+              }
+            }
+            return false
+          } finally {
+            if (mountedRef.current && !silent) setBusy('')
+          }
+        },
+        [loadWorkspaces, showError, showOk, showWarn, t],
+      )
 
-      // Persist workspace settings automatically shortly after any edit so a
-      // restart never loses changes the user already made on screen.
+      const flushSave = useCallback(async () => {
+        if (!dirtyRef.current) return true
+        if (!canAutoSaveRef.current) return false
+        const saved = await saveWorkspace({ silent: true })
+        return saved
+      }, [saveWorkspace])
+
+      // Persist workspace settings shortly after any edit so a restart never
+      // loses changes the user already made on screen. Only schedule when the
+      // form can actually be saved, and never auto-retry a hard failure.
       useEffect(() => {
-        if (!dirty || !workspaceId || !form.serverId || !form.remoteDir || saveState === 'saving') return undefined
-        const timer = setTimeout(() => {
+        if (!dirty || !workspaceId || !canAutoSave || saveState === 'saving' || saveState === 'error') return undefined
+        const timer = window.setTimeout(() => {
           void saveWorkspace({ silent: true })
         }, 1200)
-        return () => clearTimeout(timer)
+        return () => window.clearTimeout(timer)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [dirty, workspaceId, form.serverId, form.remoteDir, form.excludes, form.autoSync, form.autoSyncDeletes, form.backup, form.allowExec])
+      }, [
+        dirty,
+        workspaceId,
+        canAutoSave,
+        saveState,
+        form.serverId,
+        form.remoteDir,
+        form.excludes,
+        form.autoSync,
+        form.autoSyncDeletes,
+        form.backup,
+        form.allowExec,
+        form.manualDeleteExtras,
+        form.startupCheck,
+        form.backupKeep,
+        form.maxEntries,
+      ])
+
+      const applyTestOutcome = useCallback(
+        (value, serverOnly) => {
+          if (!value) return
+          if (serverOnly || !value.remoteDir) {
+            showOk(t('testOk'))
+            return
+          }
+          if (!value.remoteDirExists) {
+            showWarn(t('testOkDirMissing'), [{ label: t('createDir'), onClick: () => void testWorkspace(true) }])
+          } else if (!value.canWrite) {
+            showWarn(t('testOkNotWritable'))
+          } else {
+            showOk(t('testOkAll'))
+          }
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [showOk, showWarn, t],
+      )
 
       const testWorkspace = async (createRemoteDir = false) => {
-        if (!form.serverId) {
+        if (!formRef.current.serverId) {
           setBanner({ kind: 'error', text: t('chooseServerFirst') })
           return
         }
         setBusy('test')
         setTestResult(null)
+        setTestError(null)
         try {
           const value = await api('test', {
             method: 'POST',
             body: {
-              workspaceId: workspaceId || undefined,
-              serverId: form.serverId,
-              remoteDir: form.remoteDir,
+              workspaceId: workspaceIdRef.current || undefined,
+              serverId: formRef.current.serverId,
+              remoteDir: formRef.current.remoteDir,
               createRemoteDir,
             },
           })
           if (!mountedRef.current) return
           setTestResult(value)
-          setBanner({ kind: 'ok', text: t('testOk') })
+          applyTestOutcome(value, false)
         } catch (error) {
+          if (!mountedRef.current) return
+          setTestError(errInfo(error))
           showError(error)
         } finally {
           if (mountedRef.current) setBusy('')
@@ -2371,9 +4430,9 @@ window.__ModuleLoader__.load({
         try {
           await api('trust-host', {
             method: 'POST',
-            body: { workspaceId: workspaceId || undefined, serverId: form.serverId || undefined },
+            body: { workspaceId: workspaceIdRef.current || undefined, serverId: formRef.current.serverId || undefined },
           })
-          setBanner({ kind: 'ok', text: t('trustHost') })
+          showOk(t('trustHost'))
           await testWorkspace()
         } catch (error) {
           showError(error)
@@ -2381,9 +4440,6 @@ window.__ModuleLoader__.load({
           if (mountedRef.current) setBusy('')
         }
       }
-
-      const isDirEntry = (entry) =>
-        Boolean(entry && (String(entry.kind).endsWith('-dir') || entry.localType === 'dir' || entry.remoteType === 'dir'))
 
       const removePathsFromDiff = (paths) => {
         const set = new Set(paths || [])
@@ -2426,18 +4482,23 @@ window.__ModuleLoader__.load({
       }
 
       const compare = async () => {
-        if (!workspaceId) return
+        if (!workspaceIdRef.current) return
+        const id = workspaceIdRef.current
         setBusy('diff')
         setPreview(null)
         setPreviewPaths([])
         setSyncResult(null)
         try {
-          const value = await api(`diff?workspaceId=${encodeURIComponent(workspaceId)}&refresh=1&limit=500`)
+          const value = await api(`diff?workspaceId=${encodeURIComponent(id)}&refresh=1&limit=2000`)
           if (!mountedRef.current) return
           setDiff(value)
-          setSelectedPaths((current) => current.filter((path) => value.entries.some((entry) => entry.path === path)))
-          setStatus(await api(`status?workspaceId=${encodeURIComponent(workspaceId)}`).catch(() => status))
+          setSyncTrouble(null)
+          setSelectedPaths((current) => current.filter((path) => (value.entries || []).some((entry) => entry.path === path)))
+          setBatchFailures([])
+          setBatchProgress(null)
+          await refreshStatus()
         } catch (error) {
+          if (!mountedRef.current) return
           showError(error)
         } finally {
           if (mountedRef.current) setBusy('')
@@ -2456,11 +4517,12 @@ window.__ModuleLoader__.load({
       }, [tab, configured, diff, busy, workspaceId])
 
       const previewSync = async (direction, paths = []) => {
-        if (!workspaceId) return
+        const id = workspaceIdRef.current
+        if (!id) return
         setBusy('preview')
         setSyncResult(null)
         try {
-          const body = { workspaceId, direction, dryRun: true, deleteExtras }
+          const body = { workspaceId: id, direction, dryRun: true, deleteExtras: Boolean(formRef.current.manualDeleteExtras) }
           if (paths.length > 0) body.paths = paths
           const value = await api('sync', { method: 'POST', body })
           if (mountedRef.current) {
@@ -2468,17 +4530,18 @@ window.__ModuleLoader__.load({
             setPreviewPaths(paths)
           }
         } catch (error) {
-          showError(error)
+          if (mountedRef.current) showError(error)
         } finally {
           if (mountedRef.current) setBusy('')
         }
       }
 
       const confirmSync = async () => {
-        if (!workspaceId || !preview) return
+        const id = workspaceIdRef.current
+        if (!id || !preview || syncTrouble) return
         setBusy('sync')
         try {
-          const body = { workspaceId, direction: preview.direction, dryRun: false, deleteExtras }
+          const body = { workspaceId: id, direction: preview.direction, dryRun: false, deleteExtras: Boolean(formRef.current.manualDeleteExtras) }
           if (previewPaths.length > 0) body.paths = previewPaths
           const value = await api('sync', { method: 'POST', body })
           if (!mountedRef.current) return
@@ -2489,14 +4552,50 @@ window.__ModuleLoader__.load({
           setSyncResult(value)
           setPreview(null)
           setPreviewPaths([])
-          removePathsFromDiff(appliedPaths)
-          setBanner({ kind: 'ok', text: t('syncDone') })
-          setStatus(await api(`status?workspaceId=${encodeURIComponent(workspaceId)}`).catch(() => null))
+          if (value.aborted || value.result?.aborted) {
+            // An aborted run may have written only some actions; the Host does
+            // not report which ones, so keep the diff and require a fresh
+            // comparison before another confirmation (contract F2).
+            const applied = Number(value.result?.applied) || 0
+            const failedCount = (value.result?.failed || []).length
+            setSyncTrouble({ message: fill(t('abortedResult'), { applied, failed: failedCount }), code: 'ABORTED' })
+            showWarn(fill(t('abortedResult'), { applied, failed: failedCount }))
+          } else {
+            setSyncTrouble(null)
+            removePathsFromDiff(appliedPaths)
+            showOk(t('syncDone'))
+          }
+          await refreshStatus()
           notifyChanged()
         } catch (error) {
+          if (!mountedRef.current) return
+          const info = errInfo(error)
+          setSyncTrouble({ message: displayError(t, info), code: info.code })
           showError(error)
+          await refreshStatus()
         } finally {
           if (mountedRef.current) setBusy('')
+        }
+      }
+
+      const cancelOperation = async () => {
+        const id = workspaceIdRef.current
+        if (!id || cancelling) return
+        setCancelling(true)
+        try {
+          const value = await api('sync/cancel', { method: 'POST', body: { workspaceId: id } })
+          if (!mountedRef.current) return
+          if (value?.cancelled) showOk(t('operationCancelled'))
+          else showWarn(t('noActiveOperation'))
+          await refreshStatus()
+          notifyChanged()
+        } catch (error) {
+          if (mountedRef.current) {
+            const info = errInfo(error)
+            setBanner({ kind: 'error', text: fill(t('operationCancelFailed'), { message: displayError(t, info) }), code: info.code })
+          }
+        } finally {
+          if (mountedRef.current) setCancelling(false)
         }
       }
 
@@ -2521,34 +4620,85 @@ window.__ModuleLoader__.load({
         if (selectedPaths.length > 0) void previewSync(direction, selectedPaths)
       }
 
-      const batchResolve = async (direction) => {
-        if (!workspaceId || selectedPaths.length === 0) return
+      const openBatchResolveConfirm = (direction) => {
+        if (selectedPaths.length === 0) return
+        const entries = diff?.entries || []
+        const visibleSet = new Set(
+          entries.filter((entry) => {
+            const query = String(filterText || '').trim().toLowerCase()
+            if (kindFilter && kindFilter !== 'all' && entry.kind !== kindFilter) return false
+            if (query && !String(entry.path).toLowerCase().includes(query)) return false
+            return true
+          }).map((entry) => entry.path),
+        )
+        const hidden = selectedPaths.filter((path) => !visibleSet.has(path)).length
+        const lines = []
+        if (hidden > 0) lines.push({ text: fill(t('batchAcceptHidden'), { count: hidden }), danger: false })
+        lines.push({ text: form.backup ? t('batchAcceptBackupOn') : t('batchAcceptBackupOff'), danger: !form.backup })
+        setConfirmSpec({
+          title: t('batchAcceptConfirmTitle'),
+          body: direction === 'push'
+            ? fill(t('batchAcceptConfirmLocal'), { count: selectedPaths.length })
+            : fill(t('batchAcceptConfirmRemote'), { count: selectedPaths.length }),
+          lines,
+          confirmLabel: direction === 'push' ? t('acceptLocalSelected') : t('acceptRemoteSelected'),
+          danger: true,
+          onConfirm: () => void batchResolveConfirmed(direction),
+        })
+      }
+
+      const batchResolveConfirmed = async (direction) => {
+        const id = workspaceIdRef.current
+        const paths = [...selectedPaths]
+        if (!id || paths.length === 0) return
         setBatchBusy(direction)
+        setBatchFailures([])
+        setBatchProgress({ done: 0, total: paths.length })
+        const resolved = []
+        const failures = []
+        let skipped = 0
         try {
-          const value = await api('resolve-files', {
-            method: 'POST',
-            body: { workspaceId, paths: selectedPaths, direction },
-          })
+          for (let offset = 0; offset < paths.length; offset += 100) {
+            const chunk = paths.slice(offset, offset + 100)
+            try {
+              const value = await api('resolve-files', {
+                method: 'POST',
+                body: { workspaceId: id, paths: chunk, direction },
+              })
+              if (!mountedRef.current) return
+              for (const item of value.results || []) resolved.push(item.path)
+              for (const item of value.failed || []) failures.push(item)
+              if (typeof value.skipped === 'number') skipped += value.skipped
+              else if (Array.isArray(value.skipped)) skipped += value.skipped.length
+            } catch (error) {
+              const info = errInfo(error)
+              for (const path of chunk) failures.push({ path, message: displayError(t, info), code: info.code })
+            }
+            setBatchProgress({ done: Math.min(offset + chunk.length, paths.length), total: paths.length })
+          }
           if (!mountedRef.current) return
-          const resolved = (value.results || []).map((item) => item.path)
           removePathsFromDiff(resolved)
+          setSelectedPaths((current) => current.filter((path) => !resolved.includes(path)))
+          setBatchFailures(failures)
+          const parts = [fill(t('batchResolveResult'), { resolved: resolved.length, failed: failures.length })]
+          if (skipped > 0) parts.push(fill(t('batchAcceptSkipped'), { count: skipped }))
+          if (failures.length > 0) showWarn(parts.join(' · '))
+          else showOk(parts.join(' · '))
           setPreview(null)
           setPreviewPaths([])
-          setBanner({
-            kind: 'ok',
-            text: fill(t('batchResolveResult'), { resolved: value.resolved || 0, failed: (value.failed || []).length }),
-          })
-          setStatus(await api(`status?workspaceId=${encodeURIComponent(workspaceId)}`).catch(() => null))
+          await refreshStatus()
           notifyChanged()
-        } catch (error) {
-          showError(error)
         } finally {
-          if (mountedRef.current) setBatchBusy('')
+          if (mountedRef.current) {
+            setBatchBusy('')
+            setBatchProgress(null)
+          }
         }
       }
 
       const batchExclude = async () => {
-        if (!workspaceId || selectedPaths.length === 0) return
+        const id = workspaceIdRef.current
+        if (!id || selectedPaths.length === 0) return
         const entries = (diff?.entries || []).filter((entry) => selectedPaths.includes(entry.path))
         const items = entries.map((entry) => ({ path: entry.path, kind: isDirEntry(entry) ? 'dir' : 'file' }))
         if (items.length === 0) return
@@ -2556,17 +4706,26 @@ window.__ModuleLoader__.load({
         try {
           const value = await api('exclude', {
             method: 'POST',
-            body: { workspaceId, paths: items },
+            body: { workspaceId: id, paths: items },
           })
           if (!mountedRef.current) return
           const excludes = value?.excludes || []
-          setForm((current) => ({ ...current, excludes: excludes.join(', ') }))
+          setForm((current) => ({ ...current, excludes }))
           setView((current) => (current ? { ...current, config: { ...current.config, excludes } } : current))
+          setExcludeOrigins((current) => {
+            const next = { ...current }
+            for (const item of items) {
+              next[item.path] = 'row'
+              if (item.kind === 'dir') next[`${item.path}/**`] = 'row'
+            }
+            return next
+          })
           removeExcludedFromDiff(value?.excluded || [])
           setSelectedPaths([])
           setPreview(null)
           setPreviewPaths([])
-          setBanner({ kind: 'ok', text: fill(t('excludedSelectedDone'), { count: (value?.excluded || []).length }) })
+          showOk(fill(t('excludedSelectedDone'), { count: (value?.excluded || []).length }))
+          if (value?.excludesTruncated) showWarn(t('excludesTruncated'))
           notifyChanged()
         } catch (error) {
           showError(error)
@@ -2582,7 +4741,7 @@ window.__ModuleLoader__.load({
         setFileDiffError(null)
         setFileDiffLoading(true)
         try {
-          const value = await api(`file-diff?workspaceId=${encodeURIComponent(workspaceId)}&path=${encodeURIComponent(entry.path)}`)
+          const value = await api(`file-diff?workspaceId=${encodeURIComponent(workspaceIdRef.current)}&path=${encodeURIComponent(entry.path)}`)
           if (mountedRef.current) setFileDiffData(value)
         } catch (error) {
           if (mountedRef.current) setFileDiffError(errInfo(error))
@@ -2600,21 +4759,23 @@ window.__ModuleLoader__.load({
       }
 
       const resolveFileEntry = async (direction) => {
-        if (!workspaceId || !fileDiffEntry) return
+        const id = workspaceIdRef.current
+        if (!id || !fileDiffEntry) return
         setFileDiffBusy(direction)
         try {
           const value = await api('resolve-file', {
             method: 'POST',
-            body: { workspaceId, path: fileDiffEntry.path, direction },
+            body: { workspaceId: id, path: fileDiffEntry.path, direction },
           })
           if (!mountedRef.current) return
           const resolvedPath = fileDiffEntry.path
           closeFileDiff()
           removePathsFromDiff([resolvedPath])
-          setBanner({ kind: 'ok', text: `${t('resolveDone')}${value?.action ? ` (${value.action})` : ''}` })
+          const label = resolveActionLabel(t, value?.action)
+          showOk(label ? `${t('resolveDone')} · ${label}` : t('resolveDone'))
           setPreview(null)
           setPreviewPaths([])
-          setStatus(await api(`status?workspaceId=${encodeURIComponent(workspaceId)}`).catch(() => null))
+          await refreshStatus()
           notifyChanged()
         } catch (error) {
           if (mountedRef.current) setFileDiffError(errInfo(error))
@@ -2624,21 +4785,22 @@ window.__ModuleLoader__.load({
       }
 
       const mergeFileEntry = async (content, applyTo) => {
-        if (!workspaceId || !fileDiffEntry || typeof content !== 'string') return
+        const id = workspaceIdRef.current
+        if (!id || !fileDiffEntry || typeof content !== 'string') return
         setFileDiffBusy('merge')
         try {
           const value = await api('merge-file', {
             method: 'POST',
-            body: { workspaceId, path: fileDiffEntry.path, content, applyTo },
+            body: { workspaceId: id, path: fileDiffEntry.path, content, applyTo },
           })
           if (!mountedRef.current) return
           const mergedPath = fileDiffEntry.path
           closeFileDiff()
           if ((value?.applyTo || applyTo) === 'both') removePathsFromDiff([mergedPath])
-          setBanner({ kind: 'ok', text: `${t('mergeApplied')}${value?.applyTo ? ` (${value.applyTo})` : ''}` })
+          showOk(`${t('mergeApplied')} · ${applyToLabel(t, value?.applyTo || applyTo)}`)
           setPreview(null)
           setPreviewPaths([])
-          setStatus(await api(`status?workspaceId=${encodeURIComponent(workspaceId)}`).catch(() => null))
+          await refreshStatus()
           notifyChanged()
         } catch (error) {
           if (mountedRef.current) setFileDiffError(errInfo(error))
@@ -2648,22 +4810,29 @@ window.__ModuleLoader__.load({
       }
 
       const excludeEntry = async (entry) => {
-        if (!workspaceId || !entry) return
+        const id = workspaceIdRef.current
+        if (!id || !entry) return
         setExcludingPath(entry.path)
         try {
           const value = await api('exclude', {
             method: 'POST',
-            body: { workspaceId, paths: [{ path: entry.path, kind: isDirEntry(entry) ? 'dir' : 'file' }] },
+            body: { workspaceId: id, paths: [{ path: entry.path, kind: isDirEntry(entry) ? 'dir' : 'file' }] },
           })
           if (!mountedRef.current) return
           const excludes = value?.excludes || []
-          setForm((current) => ({ ...current, excludes: excludes.join(', ') }))
+          setForm((current) => ({ ...current, excludes }))
           setView((current) => (current ? { ...current, config: { ...current.config, excludes } } : current))
+          setExcludeOrigins((current) => {
+            const next = { ...current, [entry.path]: 'row' }
+            if (isDirEntry(entry)) next[`${entry.path}/**`] = 'row'
+            return next
+          })
           if (fileDiffOpen && fileDiffEntry?.path === entry.path) closeFileDiff()
           removeExcludedFromDiff(value?.excluded || [entry.path])
-          setBanner({ kind: 'ok', text: t('excludedItem') })
+          showOk(t('excludedItem'))
           setPreview(null)
           setPreviewPaths([])
+          if (value?.excludesTruncated) showWarn(t('excludesTruncated'))
           notifyChanged()
         } catch (error) {
           if (mountedRef.current) {
@@ -2675,15 +4844,65 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const importGitignore = async () => {
+        const id = workspaceIdRef.current
+        if (!id) return
+        setBusy('gitignore')
+        try {
+          const value = await api(`gitignore?workspaceId=${encodeURIComponent(id)}`)
+          if (!mountedRef.current) return
+          if (!value?.exists) {
+            showWarn(t('gitignoreMissing'))
+            return
+          }
+          const current = (formRef.current.excludes || []).map(normalizeExcludeValue)
+          const incoming = [...new Set((value.patterns || []).map(normalizeExcludeValue).filter(Boolean))]
+          const additions = incoming.filter((rule) => !current.includes(rule))
+          const skipped = Array.isArray(value.skipped) ? value.skipped.length : 0
+          if (additions.length === 0) {
+            showOk(t('gitignoreNoneToAdd'))
+            return
+          }
+          const lines = additions.slice(0, 100).map((rule) => ({ text: rule, danger: false }))
+          setConfirmSpec({
+            title: t('gitignoreTitle'),
+            body: fill(t('gitignorePatterns'), { count: additions.length }),
+            lines,
+            hint: skipped > 0 ? fill(t('gitignoreSkipped'), { count: skipped }) : undefined,
+            confirmLabel: t('importGitignore'),
+            danger: false,
+            onConfirm: () => {
+              const latest = (formRef.current.excludes || []).map(normalizeExcludeValue)
+              const merged = [...latest]
+              for (const rule of additions) if (!merged.includes(rule)) merged.push(rule)
+              if (merged.length > 200) merged.length = 200
+              setExcludeOrigins((current) => {
+                const next = { ...current }
+                for (const rule of additions) next[rule] = 'gitignore'
+                return next
+              })
+              update('excludes', merged)
+              showOk(fill(t('gitignoreMerged'), { count: additions.length }))
+            },
+          })
+        } catch (error) {
+          showError(error)
+        } finally {
+          if (mountedRef.current) setBusy('')
+        }
+      }
+
       const newServer = () => {
         setServerEditor({ ...emptyServerEditor(), open: true })
         setServerTestResult(null)
+        setServerTestError(null)
         setBanner(null)
       }
 
       const editServer = (server) => {
         setServerEditor(serverEditorFor(server))
         setServerTestResult(null)
+        setServerTestError(null)
         setBanner(null)
       }
 
@@ -2694,11 +4913,13 @@ window.__ModuleLoader__.load({
           form: { ...current.form, [key]: value },
         }))
         setServerTestResult(null)
+        setServerTestError(null)
       }
 
       const cancelServerEditor = () => {
         setServerEditor(emptyServerEditor())
         setServerTestResult(null)
+        setServerTestError(null)
       }
 
       const saveServer = async () => {
@@ -2725,10 +4946,12 @@ window.__ModuleLoader__.load({
           applyServers(value.servers || [])
           setServerEditor(emptyServerEditor())
           setServerTestResult(null)
+          setServerTestError(null)
           setForm((current) => ({ ...current, serverId: value.server.id }))
           setDirty(true)
+          setSaveState('dirty')
           setTab('connection')
-          setBanner({ kind: 'ok', text: value.duplicate ? t('serverDuplicate') : t('serverSaved') })
+          showOk(value.duplicate ? t('serverDuplicate') : t('serverSaved'))
         } catch (error) {
           showError(error)
         } finally {
@@ -2736,22 +4959,34 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const deleteServer = async (server) => {
+      const deleteServerConfirmed = async (server) => {
         setBusy('deleteServer')
         try {
           const value = await api('servers/delete', { method: 'POST', body: { serverId: server.id } })
           if (!mountedRef.current) return
           applyServers(value.servers || [])
-          if (form.serverId === server.id) {
+          if (formRef.current.serverId === server.id) {
             setForm((current) => ({ ...current, serverId: '' }))
             setDirty(true)
+            setSaveState('dirty')
           }
-          setBanner({ kind: 'ok', text: t('serverDeleted') })
+          showOk(t('serverDeleted'))
         } catch (error) {
           showError(error)
         } finally {
           if (mountedRef.current) setBusy('')
         }
+      }
+
+      const requestDeleteServer = (server) => {
+        setConfirmSpec({
+          title: t('serverDeleteConfirmTitle'),
+          body: fill(t('serverDeleteConfirmBody'), { name: server.label || server.name || server.id }),
+          lines: [{ text: `${server.username}@${server.host}:${server.port}`, danger: false }],
+          confirmLabel: t('deleteConfirm'),
+          danger: true,
+          onConfirm: () => void deleteServerConfirmed(server),
+        })
       }
 
       const testServerDraft = async () => {
@@ -2762,6 +4997,7 @@ window.__ModuleLoader__.load({
         }
         setBusy('testServer')
         setServerTestResult(null)
+        setServerTestError(null)
         try {
           const body = {
             serverId: serverEditor.id || undefined,
@@ -2778,8 +5014,10 @@ window.__ModuleLoader__.load({
           const value = await api('test', { method: 'POST', body })
           if (!mountedRef.current) return
           setServerTestResult(value)
-          setBanner({ kind: 'ok', text: t('testOk') })
+          applyTestOutcome(value, true)
         } catch (error) {
+          if (!mountedRef.current) return
+          setServerTestError(errInfo(error))
           showError(error)
         } finally {
           if (mountedRef.current) setBusy('')
@@ -2797,7 +5035,7 @@ window.__ModuleLoader__.load({
               port: Number(serverEditor.form.port) || 22,
             },
           })
-          setBanner({ kind: 'ok', text: t('trustHost') })
+          showOk(t('trustHost'))
           await testServerDraft()
         } catch (error) {
           showError(error)
@@ -2807,6 +5045,70 @@ window.__ModuleLoader__.load({
       }
 
       const openBrowse = () => setBrowseOpen(true)
+
+      const doReload = async () => {
+        await loadWorkspaces()
+        if (workspaceIdRef.current) await reloadView(workspaceIdRef.current)
+      }
+
+      const requestReload = () => {
+        if (dirtyRef.current) {
+          setConfirmSpec({
+            title: t('refreshConfirmTitle'),
+            body: t('refreshConfirmBody'),
+            confirmLabel: t('refreshConfirm'),
+            danger: true,
+            onConfirm: () => void doReload(),
+          })
+          return
+        }
+        void doReload()
+      }
+
+      const switchWorkspace = (nextId) => {
+        setWorkspaceId(nextId)
+        setTab('connection')
+        setServerEditor(emptyServerEditor())
+        setServerTestResult(null)
+        setServerTestError(null)
+        setSelectedPaths([])
+      }
+
+      const requestWorkspaceChange = async (nextId) => {
+        if (!nextId || nextId === workspaceIdRef.current) return
+        const saved = await flushSave()
+        if (saved) {
+          switchWorkspace(nextId)
+          return
+        }
+        setConfirmSpec({
+          title: t('unsavedTitle'),
+          body: t('unsavedBody'),
+          confirmLabel: t('discardChanges'),
+          danger: true,
+          onConfirm: () => switchWorkspace(nextId),
+        })
+      }
+
+      const requestClose = useCallback(async () => {
+        const saved = await flushSave()
+        if (saved) {
+          store.close()
+          return
+        }
+        setConfirmSpec({
+          title: t('unsavedTitle'),
+          body: t('unsavedBody'),
+          confirmLabel: t('discardChanges'),
+          danger: true,
+          onConfirm: () => store.close(),
+        })
+      }, [flushSave, t])
+      closeRef.current = requestClose
+      useEffect(() => {
+        if (mode !== 'modal') return undefined
+        return registerCloseGuard(() => void closeRef.current())
+      }, [mode])
 
       const header = h(
         'div',
@@ -2820,17 +5122,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'rws-head-actions' },
-          h(
-            Btn,
-            {
-              small: true,
-              onClick: () => {
-                void loadWorkspaces()
-                if (workspaceId) void reloadView(workspaceId)
-              },
-            },
-            t('refreshConfig'),
-          ),
+          h(Btn, { small: true, onClick: requestReload }, t('refreshConfig')),
           mode === 'modal' && onClose ? h('button', { type: 'button', className: 'rws-x', onClick: onClose, 'aria-label': t('close') }, '×') : null,
         ),
       )
@@ -2846,19 +5138,14 @@ window.__ModuleLoader__.load({
               {
                 className: 'rws-input',
                 value: workspaceId,
-                onChange: (event) => {
-                  setWorkspaceId(event.target.value)
-                  setTab('connection')
-                  setServerEditor(emptyServerEditor())
-                  setServerTestResult(null)
-                },
+                onChange: (event) => void requestWorkspaceChange(event.target.value),
                 'aria-label': t('selectWorkspace'),
               },
               workspaces.map((item) =>
                 h(
                   'option',
                   { key: item.id, value: item.id },
-                  `${item.title || item.path}${item.configured ? ` · ${t('configured')}` : ''}${item.autoSync ? ' · ⚡' : ''}`,
+                  `${item.title || item.path}${item.configured ? ` · ${t('configured')}` : ''}${item.autoSync ? ` · ${t('autoSyncBadge')}` : ''}`,
                 ),
               ),
             ),
@@ -2866,13 +5153,92 @@ window.__ModuleLoader__.load({
         h('span', { className: 'rws-hint', style: { flex: '0 0 auto' } }, configured ? t('configured') : t('notConfigured')),
       )
 
+      const steps = [
+        {
+          key: 'servers',
+          label: t('stepServers'),
+          done: servers.length > 0,
+          active: tab === 'servers',
+          hint: servers.length > 0 ? '' : t('stepNoServer'),
+          onClick: () => setTab('servers'),
+        },
+        {
+          key: 'remote',
+          label: t('stepRemoteDir'),
+          done: configured || Boolean(form.serverId && form.remoteDir && !dirty),
+          active: tab === 'connection' && servers.length > 0,
+          hint: configured ? '' : t('stepNoRemoteDir'),
+          onClick: () => setTab('connection'),
+        },
+        {
+          key: 'sync',
+          label: t('stepSync'),
+          done: Boolean(diff && !diff.hasMismatch),
+          active: tab === 'sync',
+          hint: configured ? t('stepReady') : t('stepNoRemoteDir'),
+          onClick: () => setTab('sync'),
+        },
+      ]
+      const stepsRow = h(
+        'div',
+        { className: 'rws-steps' },
+        steps.map((step, index) =>
+          h(
+            'button',
+            {
+              key: step.key,
+              type: 'button',
+              className: `rws-step${step.done ? ' rws-step-done' : ''}${step.active ? ' rws-step-active' : ''}`,
+              onClick: step.onClick,
+              title: step.hint || step.label,
+              'aria-current': step.active ? 'step' : undefined,
+            },
+            h('span', { className: 'rws-step-index', 'aria-hidden': true }, step.done ? '✓' : String(index + 1)),
+            h('span', null, step.label),
+          ),
+        ),
+      )
+      const saveStateText =
+        saveState === 'saving'
+          ? t('globalSaving')
+          : saveState === 'error'
+            ? t('globalSaveError')
+            : saveState === 'saved'
+              ? fill(t('globalSaved'), { time: formatClock(lastSavedAt) })
+              : dirty
+                ? t('globalDirty')
+                : ''
+      const saveStateClass =
+        saveState === 'error'
+          ? 'rws-save-state rws-save-state-error'
+          : saveState === 'saved'
+            ? 'rws-save-state rws-save-state-ok'
+            : 'rws-save-state'
+
+      const TAB_ORDER = ['connection', 'servers', 'sync']
+      const onTabKeyDown = (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+        event.preventDefault()
+        const index = TAB_ORDER.indexOf(tab)
+        let next = index
+        if (event.key === 'ArrowLeft') next = (index - 1 + TAB_ORDER.length) % TAB_ORDER.length
+        else if (event.key === 'ArrowRight') next = (index + 1) % TAB_ORDER.length
+        else if (event.key === 'Home') next = 0
+        else next = TAB_ORDER.length - 1
+        setTab(TAB_ORDER[next])
+        const node = event.currentTarget.querySelectorAll('[role="tab"]')[next]
+        if (node) node.focus()
+      }
       const tabButton = (key, label) =>
         h(
           'button',
           {
             type: 'button',
             role: 'tab',
+            id: `rws-tab-${key}`,
             'aria-selected': tab === key,
+            'aria-controls': `rws-tabpanel-${key}`,
+            tabIndex: tab === key ? 0 : -1,
             className: `rws-tab${tab === key ? ' rws-tab-active' : ''}`,
             onClick: () => setTab(key),
           },
@@ -2881,7 +5247,7 @@ window.__ModuleLoader__.load({
 
       const tabs = h(
         'div',
-        { className: 'rws-tabs', role: 'tablist' },
+        { className: 'rws-tabs', role: 'tablist', onKeyDown: onTabKeyDown },
         tabButton('connection', t('tabConnection')),
         tabButton('servers', servers.length ? `${t('tabServers')} (${servers.length})` : t('tabServers')),
         tabButton('sync', t('tabSync')),
@@ -2889,23 +5255,46 @@ window.__ModuleLoader__.load({
 
       const activeTrust = tab === 'servers' ? trustServer : trustWorkspace
       const trustBusy = busy === 'trust'
-      const activeBanner = banner
+
+      const confirmNode = h(ConfirmDialog, {
+        t,
+        spec: confirmSpec,
+        onConfirm: () => {
+          const action = confirmSpec?.onConfirm
+          setConfirmSpec(null)
+          if (action) action()
+        },
+        onCancel: () => setConfirmSpec(null),
+        busy: false,
+      })
 
       const body = h(
         'div',
         { className: 'rws-page', style: mode === 'settings' ? { height: '100%' } : undefined },
         header,
         workspaceRow,
+        h(
+          'div',
+          { className: 'rws-btns', style: { justifyContent: 'space-between', margin: '6px 0 2px' } },
+          stepsRow,
+          saveStateText ? h('span', { className: saveStateClass }, saveStateText) : null,
+        ),
         busy === 'load' ? h('div', { className: 'rws-empty' }, t('loading')) : null,
         busy !== 'load'
           ? [
               tabs,
-              h(Banner, { info: activeBanner, t, onTrust: activeTrust, trustBusy }),
+              h(Banner, { info: banner, t, onTrust: activeTrust, trustBusy }),
               h(
                 'div',
-                { className: 'rws-section' },
+                {
+                  className: 'rws-section',
+                  role: 'tabpanel',
+                  id: `rws-tabpanel-${tab}`,
+                  'aria-labelledby': `rws-tab-${tab}`,
+                },
                 tab === 'connection'
                   ? h(WorkspaceView, {
+                      key: `connection:${workspaceId}`,
                       t,
                       form,
                       update,
@@ -2913,33 +5302,59 @@ window.__ModuleLoader__.load({
                       servers,
                       busy,
                       testing: busy === 'test',
+                      testingElapsed: busy === 'test' ? busyElapsed : '',
                       testResult,
+                      testError,
                       onTest: () => void testWorkspace(false),
+                      onRetryTest: () => void testWorkspace(false),
                       onCreateDir: () => void testWorkspace(true),
                       onSave: () => void saveWorkspace(),
                       onBrowse: openBrowse,
                       dirty,
                       onManageServers: () => setTab('servers'),
+                      onAddServer: () => {
+                        setTab('servers')
+                        newServer()
+                      },
                       onTrust: trustWorkspace,
                       trustBusy,
                       saveState,
                       lastSavedAt,
                       storage: view?.storage,
+                      onImportGitignore: () => void importGitignore(),
+                      canAutoSave,
+                      excludeOrigins,
                     })
                   : tab === 'servers'
                     ? h(ServersView, {
+                        key: `servers:${workspaceId}`,
                         t,
                         servers,
                         editor: serverEditor,
                         busy,
+                        testingElapsed: busy === 'testServer' ? busyElapsed : '',
                         testResult: serverTestResult,
+                        testError: serverTestError,
                         onNew: newServer,
                         onEdit: editServer,
-                        onDelete: (server) => void deleteServer(server),
+                        onDelete: requestDeleteServer,
                         onChange: changeServerField,
                         onSave: () => void saveServer(),
                         onTest: () => void testServerDraft(),
-                        onCancel: cancelServerEditor,
+                        onRetest: () => void testServerDraft(),
+                        onCancel: () => {
+                          if (serverEditor.dirty) {
+                            setConfirmSpec({
+                              title: t('unsavedTitle'),
+                              body: t('unsavedBody'),
+                              confirmLabel: t('discardChanges'),
+                              danger: true,
+                              onConfirm: cancelServerEditor,
+                            })
+                          } else {
+                            cancelServerEditor()
+                          }
+                        },
                         onTrust: trustServer,
                         trustBusy,
                       })
@@ -2955,14 +5370,19 @@ window.__ModuleLoader__.load({
                         preview,
                         syncing: busy === 'sync',
                         onConfirm: () => void confirmSync(),
-                        onCancelPreview: () => setPreview(null),
-                        syncResult,
-                        deleteExtras,
-                        setDeleteExtras: (value) => {
-                          setDeleteExtras(value)
+                        onCancelPreview: () => {
                           setPreview(null)
+                          setPreviewPaths([])
                         },
-                        backupEnabled: form.backup,
+                        onCancelOperation: () => void cancelOperation(),
+                        cancelling,
+                        busyStartedAt,
+                        syncTrouble,
+                        onRecompare: () => void compare(),
+                        syncResult,
+                        deleteExtras: Boolean(form.manualDeleteExtras),
+                        setDeleteExtras: (value) => update('manualDeleteExtras', value),
+                        backupEnabled: Boolean(form.backup),
                         dirty,
                         onOpenFileDiff: (entry) => void openFileDiff(entry),
                         onExclude: (entry) => void excludeEntry(entry),
@@ -2976,9 +5396,11 @@ window.__ModuleLoader__.load({
                         kindFilter,
                         onKindFilter: setKindFilter,
                         onBatchPreview: batchPreview,
-                        onBatchResolve: (direction) => void batchResolve(direction),
+                        onBatchResolve: openBatchResolveConfirm,
                         onBatchExclude: () => void batchExclude(),
                         batchBusy,
+                        batchProgress,
+                        batchFailures,
                       }),
               ),
             ]
@@ -3004,15 +5426,16 @@ window.__ModuleLoader__.load({
               loading: fileDiffLoading,
               error: fileDiffError,
               busy: fileDiffBusy,
+              backupEnabled: Boolean(form.backup),
               onResolve: (direction) => void resolveFileEntry(direction),
               onExclude: (entry) => void excludeEntry(entry),
               onApplyMerge: (content, applyTo) => void mergeFileEntry(content, applyTo),
               onClose: closeFileDiff,
             })
           : null,
+        confirmNode,
       )
 
-      if (mode === 'settings') return body
       return body
     }
 
@@ -3035,7 +5458,7 @@ window.__ModuleLoader__.load({
           className: `rws-footer${wide ? '' : ' rws-footer-rail'}`,
           title: t('footerTitle'),
           'aria-label': t('footerLabel'),
-          onClick: () => store.open({ workspaceId: undefined, sessionId: undefined }),
+          onClick: () => store.open({ workspaceId: undefined, sessionId: undefined, tab: 'connection' }),
         },
         h('span', { className: 'rws-footer-icon' }, h(Icon, { size: 18 })),
         wide ? h('span', null, t('footerLabel')) : null,
@@ -3046,6 +5469,17 @@ window.__ModuleLoader__.load({
       const t = props.t
       const sessionId = props.sessionId
       const [state, setState] = useState({ loading: true, status: null, error: null })
+      const status = state.status
+      const active = Array.isArray(status?.active) ? status.active : []
+      const writeActive = active.find((item) => item.kind === 'manual-sync' || item.kind === 'auto-sync') || null
+      const compareActive = active.find((item) => item.kind === 'compare' || item.kind === 'startup-check') || null
+      const hasActive = active.length > 0
+      const elapsed = useElapsed(writeActive?.startedAt || compareActive?.startedAt || null)
+      // `autoSyncHealth.state` is the authoritative v1.1 signal; fall back to the
+      // older `watching` flag so a Host without the health view still warns.
+      const autoSyncHealthState =
+        status?.autoSyncHealth?.state || (status?.autoSync ? (status?.watching === false ? 'stopped' : null) : null)
+
       useEffect(() => {
         if (!sessionId) return undefined
         let disposed = false
@@ -3062,7 +5496,8 @@ window.__ModuleLoader__.load({
           }
         }
         void load()
-        const timer = window.setInterval(() => void load(), 15000)
+        const interval = hasActive ? 5000 : 15000
+        const timer = window.setInterval(() => void load(), interval)
         const onChanged = () => void load()
         window.addEventListener('remote-workspace-sync:changed', onChanged)
         return () => {
@@ -3071,19 +5506,38 @@ window.__ModuleLoader__.load({
           window.clearInterval(timer)
           window.removeEventListener('remote-workspace-sync:changed', onChanged)
         }
-      }, [sessionId])
+      }, [sessionId, hasActive])
 
-      const status = state.status
       let text = t('dockError')
       let dotClass = 'rws-dock-dot'
       if (!status) {
-        text = t('dockUnconfigured')
+        text = state.loading ? t('dockLoading') : t('dockError')
       } else if (!status.configured) {
         text = t('dockUnconfigured')
+      } else if (writeActive) {
+        text = fill(t('dockSyncing'), { elapsed: elapsed || '00:00' })
+        dotClass = 'rws-dock-dot rws-dock-dot-busy'
+      } else if (compareActive) {
+        text = fill(t('dockComparing'), { elapsed: elapsed || '00:00' })
+        dotClass = 'rws-dock-dot rws-dock-dot-busy'
+      } else if (autoSyncHealthState === 'degraded') {
+        const failures =
+          Number(status.autoSyncHealth.consecutiveFailures) ||
+          (Array.isArray(status.lastAutoSync?.failed) ? status.lastAutoSync.failed.length : 0) ||
+          0
+        text = fill(t('dockAutoSyncFailed'), { count: failures })
+        dotClass = 'rws-dock-dot'
+      } else if (autoSyncHealthState === 'stopped') {
+        // Auto-sync is enabled but the watcher is not running (startup failed
+        // or unavailable): keep the warn dot instead of claiming "auto-sync on".
+        text = t('dockAutoSyncStopped')
+        dotClass = 'rws-dock-dot'
+      } else if (status.lastStartupCheck && status.lastStartupCheck.ok === false) {
+        text = t('dockStartupFailed')
       } else if (status.lastDiff?.mismatch) {
         text = fill(t('dockMismatch'), { count: status.lastDiff.total })
       } else if (status.autoSync) {
-        text = t('dockInSync')
+        text = t('dockAutoSyncOn')
         dotClass = 'rws-dock-dot rws-dock-dot-ok'
       } else {
         text = t('dockConfigured')
@@ -3094,8 +5548,13 @@ window.__ModuleLoader__.load({
         {
           type: 'button',
           className: 'rws-dock',
-          title: t('footerTitle'),
-          onClick: () => store.open({ workspaceId: status?.workspaceId, sessionId }),
+          title: `${t('footerTitle')} · ${t('dockRetryHint')}`,
+          onClick: () =>
+            store.open({
+              workspaceId: status?.workspaceId,
+              sessionId,
+              tab: status?.configured ? 'sync' : 'connection',
+            }),
         },
         h('span', { className: dotClass, 'aria-hidden': true }),
         h('span', null, text),
@@ -3108,24 +5567,11 @@ window.__ModuleLoader__.load({
       const panelRef = useRef(null)
       const [portalReady, setPortalReady] = useState(false)
       useEffect(() => setPortalReady(true), [])
-      useEffect(() => {
-        if (!state.open) return undefined
-        const onKey = (event) => {
-          if (event.key !== 'Escape') return
-          if (document.querySelector('[data-rws-browse="true"]')) return
-          if (document.querySelector('[data-rws-filediff="true"]')) return
-          event.preventDefault()
-          store.close()
-        }
-        document.addEventListener('keydown', onKey)
-        const timer = window.setTimeout(() => panelRef.current?.focus(), 0)
-        return () => {
-          document.removeEventListener('keydown', onKey)
-          window.clearTimeout(timer)
-        }
-      }, [state.open])
+      useDialogFocus(panelRef, Boolean(state.open && portalReady), requestPanelClose, {
+        childSelector: '[data-rws-child-dialog="true"]',
+      })
       if (!state.open || !portalReady) return null
-      const close = () => store.close()
+      const close = requestPanelClose
       const dialog = h(
         'div',
         {
@@ -3143,12 +5589,14 @@ window.__ModuleLoader__.load({
             'aria-label': t('panelTitle'),
             tabIndex: -1,
             ref: panelRef,
+            'data-rws-panel': 'true',
           },
           h(RemoteSyncPanel, {
             t,
             mode: 'modal',
             initialWorkspaceId: state.workspaceId,
             initialSessionId: state.sessionId,
+            initialTab: state.tab,
             onClose: close,
           }),
         ),
@@ -3160,6 +5608,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         const t = makeT(ctx.locale)
+        moduleLocale = ctx.locale
         ctx.effect(
           () =>
             ctx.locale.register(NS, {

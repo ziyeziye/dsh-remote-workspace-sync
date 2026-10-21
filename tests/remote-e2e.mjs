@@ -16,7 +16,7 @@ const work = await mkdtemp(path.join(tmpdir(), 'rws-remote-'))
 const dshHome = path.join(work, 'dsh-home')
 process.env.DSH_HOME = dshHome
 
-const { RemoteConnection, HostKeyChangedError, retrustHost } = await import('../lib/remote.js')
+const { RemoteConnection, HostKeyChangedError, retrustHost, withTimeout, TIMEOUTS } = await import('../lib/remote.js')
 const { startFixtureServer } = await import('../fixtures/fixture-server.mjs')
 
 const remoteRoot = path.join(work, 'remote-root')
@@ -91,6 +91,74 @@ try {
   assert.equal(await conn.rmdir('dir'), true)
   assert.equal(await conn.stat('dir/hello.txt'), null)
   await conn.close()
+
+  // 5b. v1.1 byte-window reads: readFile(..., {offset, truncate}).
+  {
+    const windowConn = connection()
+    try {
+      const payload = 'abcdefghijklmnopqrstuvwxyz'
+      await windowConn.writeFile('window.txt', Buffer.from(payload))
+      assert.equal((await windowConn.readFile('window.txt')).toString('utf8'), payload)
+      const windowed = await windowConn.readFile('window.txt', 10, undefined, { offset: 5, truncate: true })
+      assert.equal(windowed.toString('utf8'), 'fghijklmno')
+      const tail = await windowConn.readFile('window.txt', 100, undefined, { offset: 20, truncate: true })
+      assert.equal(tail.toString('utf8'), 'uvwxyz')
+      const past = await windowConn.readFile('window.txt', 100, undefined, { offset: 999, truncate: true })
+      assert.equal(past.length, 0)
+      await assert.rejects(
+        () => windowConn.readFile('window.txt', 10),
+        (error) => {
+          assert.equal(error.code, 'FILE_TOO_LARGE')
+          assert.match(error.message, /过大/)
+          return true
+        },
+        'without truncate:true a too-large read must still throw FILE_TOO_LARGE',
+      )
+      const aborted = new AbortController()
+      aborted.abort()
+      await assert.rejects(
+        () => windowConn.readFile('window.txt', 10, aborted.signal, { offset: 0, truncate: true }),
+        (error) => {
+          assert.equal(error.name, 'AbortError')
+          return true
+        },
+        'an aborted signal must reject with AbortError',
+      )
+      await windowConn.unlink('window.txt')
+    } finally {
+      await windowConn.close()
+    }
+  }
+
+  // 5c. v1.1 withTimeout + recursive remote delete (backup retention).
+  {
+    assert.equal(await withTimeout(Promise.resolve('fast'), 5000, '测试'), 'fast')
+    await assert.rejects(
+      () => withTimeout(new Promise(() => {}), 50, '测试等待'),
+      (error) => {
+        assert.equal(error.code, 'SFTP_TIMEOUT')
+        assert.match(error.message, /超时（50ms）/)
+        return true
+      },
+      'withTimeout must reject with SFTP_TIMEOUT and a Chinese message',
+    )
+    const abortController = new AbortController()
+    const pending = withTimeout(new Promise(() => {}), 5000, '测试取消', abortController.signal)
+    setTimeout(() => abortController.abort(), 20)
+    await assert.rejects(pending, (error) => error.name === 'AbortError')
+    assert.ok(TIMEOUTS.write >= 1000 && TIMEOUTS.close <= 10000)
+
+    const treeConn = connection()
+    try {
+      await treeConn.connect()
+      await treeConn.writeFile('rmtree/a/b/deep.txt', Buffer.from('deep'))
+      await treeConn.writeFile('rmtree/top.txt', Buffer.from('top'))
+      await treeConn.removeTreeAbs(treeConn.absolute('rmtree'))
+      assert.equal(await treeConn.stat('rmtree'), null)
+    } finally {
+      await treeConn.close()
+    }
+  }
 
   // 6. Changed host key is a hard error on the same host:port.
   await fixture.stop()

@@ -1,7 +1,10 @@
 /**
- * Transport-free unit test for the compare/plan/apply engine.
+ * Transport-free unit tests for the compare/plan/apply engine and the
+ * v1.1 store/lock/backup contracts.
+ *
  * A fake remote adapter is backed by a second temp directory, so the test
  * exercises real local filesystem traversal, hashing, backups and write paths.
+ * No SSH, no network.
  *
  * Run: node tests/sync-unit.mjs
  */
@@ -15,14 +18,21 @@ import {
   readLocalFile,
   localStat,
   backupLocalFile,
+  backupDirFor,
+  cleanupLocalBackups,
   ensureLocalDir,
   deleteLocalFile,
   writeLocalFile,
   isExcluded,
+  BACKUP_DIR_NAME,
+  BACKUP_STAMP_RE,
 } from '../lib/local.js'
-import { collectTrees, diffTrees, buildPlan, applyPlan, describePlan } from '../lib/sync.js'
+import { collectTrees, diffTrees, buildPlan, applyPlan, describePlan, pushSingleFile, backupStamp } from '../lib/sync.js'
+import { normalizeExcludes, normalizeConfig, defaultConfig, saveConfig, getConfig } from '../lib/store.js'
+import { RemoteSyncApp } from '../lib/app.js'
 
 const work = await mkdtemp(path.join(tmpdir(), 'rws-unit-'))
+process.env.DSH_HOME = path.join(work, 'dsh-home')
 const localRoot = path.join(work, 'local')
 const remoteRoot = path.join(work, 'remote')
 const excludes = ['.git', 'node_modules', '.dsh-remote-sync-backup']
@@ -69,7 +79,7 @@ function fakeRemote(root) {
     },
     async backupFile(rel, backupBase) {
       const segments = backupBase.split('/').filter(Boolean)
-      const index = segments.indexOf('.dsh-remote-sync-backup')
+      const index = segments.indexOf(BACKUP_DIR_NAME)
       const backupRoot = path.join(root, ...segments.slice(index))
       return backupLocalFile(root, backupRoot, rel)
     },
@@ -120,6 +130,10 @@ async function setupFixtures() {
 await setupFixtures()
 const remote = fakeRemote(remoteRoot)
 
+/* ------------------------------------------------------------------ */
+/* 1. baseline tree comparison semantics                              */
+/* ------------------------------------------------------------------ */
+
 const collected = await collectTrees({ localRoot, remote, excludes, maxEntries: 1000 })
 const diff = await diffTrees({ ...collected, remote, localRoot })
 const kinds = Object.fromEntries(diff.entries.map((entry) => [entry.path, entry.kind]))
@@ -131,6 +145,10 @@ assert.equal(kinds['type-mismatch'], 'type-mismatch')
 assert.ok(!('mtime-only.txt' in kinds), 'identical content with different mtime must be same')
 assert.equal(diff.stats.localOnly, 3, 'local-only.txt plus the src subtree')
 assert.equal(diff.stats.remoteOnly, 3, 'remote-only.txt, remote-dir/keep.txt and the file inside the type-mismatch dir')
+
+/* ------------------------------------------------------------------ */
+/* 2. plan/apply round trips (push + pull)                            */
+/* ------------------------------------------------------------------ */
 
 for (const direction of ['push', 'pull']) {
   await setupFixtures()
@@ -149,7 +167,7 @@ for (const direction of ['push', 'pull']) {
   assert.deepEqual(remaining, [], `${direction} left unexpected diffs: ${JSON.stringify(remaining)}`)
   assert.ok(result.backupDir, 'expected backup dir')
   if (direction === 'push') {
-    assert.ok((await readdir(remoteRoot)).includes('.dsh-remote-sync-backup'), 'push must back up the remote target')
+    assert.ok((await readdir(remoteRoot)).includes(BACKUP_DIR_NAME), 'push must back up the remote target')
     assert.equal(await exists('remote-only.txt', remoteRoot), false, 'push must delete remote-only file')
     assert.equal(await readFile(path.join(remoteRoot, 'conflict.txt'), 'utf8'), 'local conflict')
   } else {
@@ -159,7 +177,10 @@ for (const direction of ['push', 'pull']) {
   }
 }
 
-// deleteExtras disabled: target-only files are preserved and planned as skips.
+/* ------------------------------------------------------------------ */
+/* 3. deleteExtras disabled: target-only files are preserved          */
+/* ------------------------------------------------------------------ */
+
 await setupFixtures()
 {
   const current = await collectTrees({ localRoot, remote, excludes, maxEntries: 1000 })
@@ -170,7 +191,10 @@ await setupFixtures()
   assert.equal(await exists('remote-only.txt', remoteRoot), true)
 }
 
-// Excludes: node_modules and .git must never enter the tree.
+/* ------------------------------------------------------------------ */
+/* 4. excludes                                                         */
+/* ------------------------------------------------------------------ */
+
 await write('node_modules/pkg/index.js', 'x')
 await write('.git/config', 'x')
 const filtered = await walkLocalTree(localRoot, { excludes })
@@ -179,6 +203,292 @@ assert.ok(![...filtered.entries.keys()].some((rel) => rel.startsWith('.git/')))
 assert.equal(isExcluded('node_modules/a.js', excludes), true)
 assert.equal(isExcluded('src/node_modules/a.js', excludes), true)
 assert.equal(isExcluded('src/app.js', excludes), false)
+
+/* ------------------------------------------------------------------ */
+/* 5. buildPlan: deleteExtras default is enabled, explicit off wins   */
+/* ------------------------------------------------------------------ */
+
+await setupFixtures()
+{
+  const current = await collectTrees({ localRoot, remote, excludes, maxEntries: 1000 })
+  const currentDiff = await diffTrees({ ...current, remote, localRoot })
+  const planDefault = buildPlan(currentDiff.entries, 'push')
+  assert.equal(planDefault.deleteExtras, true, 'buildPlan default must be deleteExtras=true')
+  assert.equal(planDefault.backup, true)
+  assert.ok(planDefault.summary.delete >= 1)
+  const planOff = buildPlan(currentDiff.entries, 'push', { deleteExtras: false })
+  assert.equal(planOff.deleteExtras, false)
+  assert.equal(planOff.summary.delete, 0)
+  assert.ok(planOff.summary.skip >= 1)
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. applyPlan: one backup stamp shared by the whole batch           */
+/* ------------------------------------------------------------------ */
+
+await setupFixtures()
+{
+  const backupCalls = []
+  const recorder = fakeRemote(remoteRoot)
+  const realBackup = recorder.backupFile.bind(recorder)
+  recorder.backupFile = async (rel, base, signal) => {
+    backupCalls.push(base)
+    return realBackup(rel, base, signal)
+  }
+  const current = await collectTrees({ localRoot, remote: recorder, excludes, maxEntries: 1000 })
+  const currentDiff = await diffTrees({ ...current, remote: recorder, localRoot })
+  const plan = buildPlan(currentDiff.entries, 'push', { deleteExtras: true, backup: true })
+  const result = await applyPlan({ plan, remote: recorder, localRoot, remoteDir: '/srv/app' })
+  assert.ok(result.ok, JSON.stringify(result.failed))
+  assert.ok(backupCalls.length >= 2, `expected several backups, got ${backupCalls.length}`)
+  const stamps = backupCalls.map((base) => base.split('/').pop())
+  assert.equal(new Set(stamps).size, 1, 'one backup stamp per applyPlan batch')
+  assert.match(stamps[0], BACKUP_STAMP_RE)
+  assert.equal(result.backupDir, `/srv/app/${BACKUP_DIR_NAME}/${stamps[0]}`)
+  assert.equal(result.backedUp, backupCalls.length)
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. applyPlan abort: partial result instead of a thrown error       */
+/* ------------------------------------------------------------------ */
+
+{
+  const abortLocal = path.join(work, 'abort-local')
+  const abortRemote = path.join(work, 'abort-remote')
+  await rm(abortLocal, { recursive: true, force: true })
+  await rm(abortRemote, { recursive: true, force: true })
+  await mkdir(abortLocal, { recursive: true })
+  await mkdir(abortRemote, { recursive: true })
+  for (let index = 1; index <= 6; index += 1) await write(`f${index}.txt`, `payload ${index}`, abortLocal)
+  const abortRemoteAdapter = fakeRemote(abortRemote)
+  const current = await collectTrees({ localRoot: abortLocal, remote: abortRemoteAdapter, excludes, maxEntries: 100 })
+  const currentDiff = await diffTrees({ ...current, remote: abortRemoteAdapter, localRoot: abortLocal })
+  const plan = buildPlan(currentDiff.entries, 'push', { deleteExtras: true, backup: true })
+  assert.equal(plan.summary.create, 6)
+
+  // Abort at an action boundary (after the 2nd applied action).
+  const boundary = new AbortController()
+  const boundaryResult = await applyPlan({
+    plan,
+    remote: abortRemoteAdapter,
+    localRoot: abortLocal,
+    remoteDir: '/srv/app',
+    signal: boundary.signal,
+    onProgress: ({ index }) => {
+      if (index === 2) boundary.abort()
+    },
+  })
+  assert.equal(boundaryResult.ok, false)
+  assert.equal(boundaryResult.aborted, true)
+  assert.equal(boundaryResult.applied, 2, 'only actions before the abort boundary are applied')
+  assert.deepEqual(boundaryResult.failed, [])
+  assert.equal(await exists('f1.txt', abortRemote), true)
+  assert.equal(await exists('f2.txt', abortRemote), true)
+  assert.equal(await exists('f3.txt', abortRemote), false)
+
+  // Abort inside an in-flight transport call: no failure entry, flags set.
+  const inflight = new AbortController()
+  const inflightRemote = fakeRemote(abortRemote)
+  let writes = 0
+  const realWrite = inflightRemote.writeFile.bind(inflightRemote)
+  inflightRemote.writeFile = async (rel, data, signal) => {
+    writes += 1
+    if (writes === 3) {
+      inflight.abort()
+      throw Object.assign(new Error('同步已取消'), { name: 'AbortError' })
+    }
+    return realWrite(rel, data, signal)
+  }
+  const inflightResult = await applyPlan({
+    plan,
+    remote: inflightRemote,
+    localRoot: abortLocal,
+    remoteDir: '/srv/app',
+    signal: inflight.signal,
+  })
+  assert.equal(inflightResult.ok, false)
+  assert.equal(inflightResult.aborted, true)
+  assert.equal(inflightResult.applied, 2)
+  assert.deepEqual(inflightResult.failed, [], 'an in-flight abort is not a failed action')
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. pushSingleFile: backupBase reuse + fresh stamp fallback         */
+/* ------------------------------------------------------------------ */
+
+{
+  const localRoot2 = path.join(work, 'single-local')
+  const remoteRoot2 = path.join(work, 'single-remote')
+  await mkdir(localRoot2, { recursive: true })
+  await mkdir(remoteRoot2, { recursive: true })
+  await write('shared.txt', 'version two', localRoot2)
+  await write('shared.txt', 'version one', remoteRoot2)
+  const adapter = fakeRemote(remoteRoot2)
+  const bases = []
+  const realBackup = adapter.backupFile.bind(adapter)
+  adapter.backupFile = async (rel, base, signal) => {
+    bases.push(base)
+    return realBackup(rel, base, signal)
+  }
+  const batchBase = `/srv/app/${BACKUP_DIR_NAME}/2026-01-02T03-04-05-006Z`
+  const first = await pushSingleFile({ localRoot: localRoot2, rel: 'shared.txt', remote: adapter, remoteDir: '/srv/app', backupBase: batchBase })
+  assert.equal(first.action, 'overwrite')
+  assert.equal(first.backedUp, true)
+  const second = await pushSingleFile({ localRoot: localRoot2, rel: 'shared.txt', remote: adapter, remoteDir: '/srv/app', backupBase: batchBase })
+  assert.equal(second.action, 'overwrite')
+  assert.equal(bases.length, 2)
+  assert.equal(bases[0], batchBase)
+  assert.equal(bases[1], batchBase, 'auto-sync batch must reuse one backupBase for every file')
+  assert.equal(await readFile(path.join(remoteRoot2, 'shared.txt'), 'utf8'), 'version two')
+
+  // Without backupBase a fresh ISO-stamp directory is used (v1.0 behavior).
+  await write('shared.txt', 'version three', localRoot2)
+  const third = await pushSingleFile({ localRoot: localRoot2, rel: 'shared.txt', remote: adapter, remoteDir: '/srv/app' })
+  assert.equal(third.action, 'overwrite')
+  assert.equal(bases.length, 3)
+  assert.match(bases[2], new RegExp(`/${BACKUP_DIR_NAME}/${BACKUP_STAMP_RE.source.slice(1, -1)}`))
+  assert.match(backupStamp(), BACKUP_STAMP_RE)
+
+  // Missing local file is reported as skipped, not an exception.
+  const skipped = await pushSingleFile({ localRoot: localRoot2, rel: 'missing.txt', remote: adapter, remoteDir: '/srv/app' })
+  assert.deepEqual(skipped, { rel: 'missing.txt', action: 'skipped', reason: 'missing' })
+}
+
+/* ------------------------------------------------------------------ */
+/* 9. excludes + config normalization (store contract A)              */
+/* ------------------------------------------------------------------ */
+
+{
+  const normalized = normalizeExcludes([' .git ', './data/', 'data\\sub', 'data/sub/', '/abs', '', 'dup', 'dup', 'a//b', 'x/', 'x'])
+  assert.deepEqual(normalized.excludes, ['.git', 'data', 'data/sub', 'abs', 'dup', 'a/b', 'x'])
+  assert.equal(normalized.truncated, false)
+  const overflow = normalizeExcludes(Array.from({ length: 201 }, (_, index) => `p${index}`))
+  assert.equal(overflow.excludes.length, 200)
+  assert.equal(overflow.truncated, true)
+
+  const defaults = defaultConfig('ws-default', '/tmp/ws')
+  assert.equal(defaults.manualDeleteExtras, false)
+  assert.equal(defaults.startupCheck, true)
+  assert.equal(defaults.backupKeep, 20)
+  assert.equal(defaults.maxEntries, 20000)
+
+  const config = normalizeConfig('ws-normalized', '/tmp/ws', {
+    excludes: [' .git ', './data/', 'data\\sub'],
+    backupKeep: 9999,
+    startupCheck: false,
+    manualDeleteExtras: true,
+    maxEntries: 50,
+  })
+  assert.deepEqual(config.excludes, ['.git', 'data', 'data/sub'])
+  assert.equal(config.backupKeep, 500, 'backupKeep is clamped to 500')
+  assert.equal(config.startupCheck, false)
+  assert.equal(config.manualDeleteExtras, true)
+  assert.equal(config.maxEntries, 20000, 'values below 100 are rejected, not clamped')
+
+  // saveConfig persists normalized excludes and surfaces excludesTruncated.
+  const saved = await saveConfig('ws-store', '/tmp/ws-store', { excludes: [' ./a/ ', 'b\\c'], startupCheck: false, backupKeep: 3 })
+  assert.deepEqual(saved.excludes, ['a', 'b/c'])
+  assert.equal(saved.startupCheck, false)
+  assert.equal(saved.backupKeep, 3)
+  const reread = await getConfig('ws-store')
+  assert.deepEqual(reread.excludes, ['a', 'b/c'])
+  const truncated = await saveConfig('ws-store', '/tmp/ws-store', {
+    excludes: Array.from({ length: 201 }, (_, index) => `e${index}`),
+  })
+  assert.equal(truncated.excludes.length, 200)
+  assert.equal(truncated.excludesTruncated, true)
+  assert.equal((await getConfig('ws-store')).excludesTruncated, true)
+}
+
+/* ------------------------------------------------------------------ */
+/* 10. withLock: wait timeout, abort, waiting-lock phase, release     */
+/* ------------------------------------------------------------------ */
+
+{
+  const app = new RemoteSyncApp({}, {})
+  const lockWs = 'lock-workspace'
+  let releaseHold = null
+  const held = app.withLock(lockWs, () => new Promise((resolve) => {
+    releaseHold = resolve
+  }))
+  await new Promise((resolve) => setTimeout(resolve, 30))
+
+  await assert.rejects(
+    app.withLock(lockWs, async () => {}, { waitMs: 80 }),
+    (error) => {
+      assert.equal(error.code, 'BUSY')
+      assert.match(error.message, /正在等待/)
+      assert.equal(error.details?.retryable, true)
+      assert.equal(error.details?.timeout, true)
+      assert.equal(error.details?.waitingFor, 'auto-sync')
+      return true
+    },
+    'withLock must reject BUSY on wait timeout',
+  )
+
+  const controller = new AbortController()
+  const abortedWait = app.withLock(lockWs, async () => {}, { waitMs: 5000, signal: controller.signal })
+  setTimeout(() => controller.abort(), 30)
+  await assert.rejects(
+    abortedWait,
+    (error) => {
+      assert.equal(error.code, 'BUSY')
+      assert.equal(error.details?.aborted, true)
+      assert.equal(error.details?.retryable, true)
+      return true
+    },
+    'withLock must reject BUSY when the wait is aborted',
+  )
+
+  const operation = app._createOperation({ workspaceId: lockWs, kind: 'manual-sync', direction: 'push' })
+  const waiting = app.withLock(lockWs, async () => 'acquired', { waitMs: 5000, meta: { operation } })
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  assert.equal(operation.phase, 'waiting-lock')
+  assert.equal(operation.waiting, true, 'operation waiting flag must be visible to status()')
+
+  releaseHold()
+  assert.equal(await waiting, 'acquired')
+  assert.equal(operation.waiting, false)
+  assert.equal(operation.phase, 'connect', 'phase leaves waiting-lock once the lock is acquired')
+  await held
+
+  assert.equal(await app.withLock(lockWs, async () => 42), 42, 'lock must be released after use')
+  app._finishOperation(operation)
+}
+
+/* ------------------------------------------------------------------ */
+/* 11. backup retention: only ISO-stamp dirs, keep newest N           */
+/* ------------------------------------------------------------------ */
+
+{
+  const retentionRoot = path.join(work, 'retention')
+  const backupRoot = path.join(retentionRoot, BACKUP_DIR_NAME)
+  await mkdir(backupRoot, { recursive: true })
+  const stamps = [
+    '2026-01-01T00-00-00-000Z',
+    '2026-01-02T00-00-00-000Z',
+    '2026-01-03T00-00-00-000Z',
+    '2026-01-04T00-00-00-000Z',
+    '2026-01-05T00-00-00-000Z',
+  ]
+  for (const stamp of stamps) {
+    await mkdir(path.join(backupRoot, stamp), { recursive: true })
+    await writeFile(path.join(backupRoot, stamp, 'marker.txt'), stamp)
+  }
+  await mkdir(path.join(backupRoot, 'user-created-folder'), { recursive: true })
+
+  const cleanup = await cleanupLocalBackups(retentionRoot, 2)
+  assert.equal(cleanup.deleted, 3)
+  assert.equal(cleanup.kept, 2)
+  const remaining = (await readdir(backupRoot)).sort()
+  assert.deepEqual(remaining, [stamps[3], stamps[4], 'user-created-folder'].sort())
+  assert.match(path.basename(backupDirFor(retentionRoot)), BACKUP_STAMP_RE)
+
+  // backupKeep=0 means "never clean up".
+  const zero = await cleanupLocalBackups(retentionRoot, 0)
+  assert.deepEqual({ deleted: zero.deleted, kept: zero.kept }, { deleted: 0, kept: 0 })
+  assert.deepEqual((await readdir(backupRoot)).sort(), remaining)
+}
 
 await rm(work, { recursive: true, force: true })
 console.log('sync engine unit test: PASS')

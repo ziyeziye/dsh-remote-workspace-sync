@@ -1,0 +1,98 @@
+# Changelog
+
+本项目的所有值得注意的变更都会记录在此文件。
+
+格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
+
+## [1.1.0] - 2026-10-21
+
+本版本聚焦三件事：**长任务不再静默卡死、自动同步失败不再不可见、危险操作默认更保守**。同时收窄了 AI 工具输出、补齐了发布质量与 CI。无新增运行时依赖、无新增构建步骤。
+
+### 可靠性
+
+- **操作生命周期与进度**：新增操作注册表，`status` 返回 `active[]`（`manual-sync`/`auto-sync`/`compare`/`startup-check`，阶段 `waiting-lock`/`connect`/`compare`/`apply`/`cleanup`，`processed`/`total`、开始时间、是否在等待锁）与 `lastSync`（含取消/部分完成的结果）。
+- **手动同步与自动同步互斥**：`withLock` 支持取消与等待上限（默认 90s），等待中显示「等待锁」；超时/占用返回可重试的 `BUSY` 错误，而不是两个写入互相踩踏。
+- **取消长操作**：新增 `POST /sync/cancel` 与 `cancelOperation`；取消在文件边界生效，已完成的文件保留，返回 `aborted` 与 `partial`（已应用/失败/警告/备份目录），不再出现「工具超时了但不知道同步了多少」。
+- **`remote_sync` 软超时**：`waitMs`（默认 120s，5s–540s）到点返回 `{ok:true, pending:true, operationId, hint}`，工具调用不再空等十分钟以上；配合新增的 `remote_sync_status` 查询进度或取消。
+- **自动同步健康度**：新增 `autoSyncHealth`（`off`/`active`/`degraded`/`stopped`、最近运行/成功时间、连续失败数、最后错误、待推送文件数）。失败指数退避（1s/2s/5s/10s/30s/60s），不再静默；状态卡、dock、`remote_status` summary 均直接暴露失败。
+- **自动同步批次**：debounce 增加 5s 强制 flush；批次上限 100 个文件/64MB 并自动分片；每个文件前重新读取配置与排除规则；watcher 启动幂等，启动失败写入健康度。
+- **SFTP 超时与取消**：所有长 SFTP 操作带超时（写/备份 120s、读 60s 无数据/总 300s、stat/readdir 60s、目录创建 120s、关闭 5s），abort 时销毁流；超时错误带中文说明与错误码（如 `SFTP_TIMEOUT`）。
+- **连接失效策略**：只有连接级错误（握手/套接字/keepalive 等）才销毁共享连接；取消、`ENOENT` 与业务错误不再误伤连接。
+- **会话启动检测更可靠**：新增 `startupCheck` 开关、120s 内对比缓存复用、180s 超时，记录 `lastStartupCheck`（成功/取消/耗时/对比条目数/错误）；失败或取消不再静默。提示只针对**真差异**（除纯 mtime 候选与哈希不可用外，含仅本地/仅远程/目录/类型冲突），纯 mtime 候选只计数不打扰；提示改为条件化的后台信息，不强制打断用户当前任务。
+- **工具错误可执行**：所有 AI 工具错误统一为 `[CODE] 中文说明。下一步：<hint>`，覆盖未配置、主机密钥变化、SSH/SFTP 超时、占用、取消、命令被禁用、条目超限等常见错误。
+
+### 数据安全
+
+- **手动/AI 同步默认不删除**：新增 `manualDeleteExtras`（默认 `false`）。`deleteExtras` 未显式传入时不再默认删除目标端多余文件；需要删除时必须显式开启（UI 开关有二次确认与危险说明）。
+- **删除/覆盖更可预期**：方向化文案（推送=删除远程多余、拉取=删除本地多余）；批量接受选中版本前弹确认（数量、目标侧、被筛选隐藏数量、备份状态）；超过 100 条客户端分批调用并显示进度；Host 返回 `skipped` 时提示用户。
+- **备份批次与保留**：一次自动同步批次共用一个备份时间戳目录；新增 `backupKeep`（默认 20，0=不清理，上限 500），只清理严格匹配 ISO 时间戳命名的备份目录，保留最新 N 个，每工作区 10 分钟最多清理一次，失败只记 warning。
+- **写前确认**：合并编辑器的整文件接受/应用合并前说明写入侧、覆盖文件数与备份状态；删除型动作用危险色。
+- **排除规则更安全**：200 条上限与截断提示；chips 编辑器标注规则来源；导入 `.gitignore` 先预览再合并，不会静默改写规则。
+
+### 性能
+
+- **定向对比/同步**：`sync({paths})` 只对选中路径做 stat + hash 对比，不再为少量文件跑整树扫描（目录/缺失路径回退整树保证正确性）。
+- **自动同步降 churn**：5s 强制 flush 合并高频写入；批次分片控制单次负载；逐文件前重读配置避免无效重复推送。
+- **启动检测复用缓存**：120s 内的对比结果直接复用，避免会话创建时重复扫描。
+- **AI 输出瘦身**（HTTP 路由返回不受影响）：
+  - `remote_file_diff` 默认只返回 ±3 行上下文的 hunks，移除全文与全部 `same` 行，`maxHunkLines` 默认 200，`includeText` 可选；
+  - `remote_read` 默认 64 KiB（原 2 MiB），支持 `offset`/`nextOffset`；
+  - `remote_exec` 输出默认截断到 64 KiB（head 60% + tail 40%，可配到 1 MiB）；
+  - `remote_list`/`remote_diff` 支持 `offset` 分页并返回总数/截断标记；
+  - `remote_diff` 的 plans 只保留中文说明与摘要。
+- 真实服务器（约 2,000 个文件的 PolyBot 工作区）上：逐目录 SFTP 扫描约 80 秒 → 单次 `find` 约 1.5–2.5 秒，哈希缓存后重复对比约 1 秒。
+
+### 界面（UI/UX）
+
+- **dock 状态机**：未配置 → 同步中 `mm:ss` → 自动同步失败 N → 启动检测失败 → N 处差异 → 自动同步已开启 → 已配置；有操作时 5s 轮询、否则 15s；点击跳到对应标签页。
+- **长操作反馈**：同步/对比显示阶段、已处理/总数、已用时间（1s 计时）；「取消」按钮；超时/失败后 sticky 错误提示并禁用确认按钮直到重新对比。
+- **预览可读**：渲染 Host 生成的后果说明与可折叠动作清单（默认 5 条、展开最多 30 条），目录动作计数，覆盖/删除危险色。
+- **对比页增强**：上限 2000，6 种差异类型筛选（含目录），统计含目录，目录/未知大小显示「—」，类型冲突给出处理提示，push/pull 计划摘要卡、warnings、批量失败可展开，区分「未加载」与「被筛选隐藏」。
+- **工作区设置**：新增 `manualDeleteExtras`/`startupCheck`/`backupKeep`/`maxEntries` 控件；`allowExec` 显眼风险提示；自动保存只在保存时提示且失败可见；切换工作区/关闭面板前处理未保存修改；顶部 3 步进度（服务器 → 远程目录 → 对比同步）。
+- **排除规则**：单行逗号文本框改为 chips 编辑器（增删、来源标注、目录规则识别）、冗余规则提示、200 条上限警告、「导入 .gitignore」预览合并。
+- **首次配置**：「新建服务器」直接打开编辑器；浏览弹窗支持「新建文件夹」；测试结果改为 SSH/SFTP、目录存在、可写三行 checklist 并按结果分支提示；删除服务器二次确认。
+- **合并编辑器**：工具栏按「整文件采用 / 逐块合并」分组；应用前确认；hunk 头与动作码走中英文词典（英文界面不再出现中文）；未决块可定位；二进制/超大文件给出整文件采用/排除出口。
+- **状态卡**：最近自动同步时间 + 可展开失败详情；activity 显示时间；watcher 停止警告；未建立长连接时显示「按需连接（上次使用 HH:MM）」而不是误导性的「已连接」。
+- **可访问性与文案**：`label htmlFor`/输入 `id`、三个对话框的焦点陷阱与关闭后焦点恢复、标签页方向键、emoji `aria-hidden`、错误/动作码统一走 zh/en 词典、成功提示 3s 自动消失而错误保持。
+
+### AI 工具
+
+- 新增第 12 个工具 **`remote_sync_status`**：`{workspaceId?, operationId?, cancel?}` → 查询正在执行的操作与最近结果，或取消当前同步。
+- `remote_sync`：新增 `waitMs` 软超时；`deleteExtras` 缺省取工作区 `manualDeleteExtras`；支持 `paths`。
+- `remote_status`：summary 强制包含自动同步健康（失败数+首个错误）、最近一次启动检测、当前 active 操作；JSON 透传新增状态字段。
+- `remote_diff`：按 reason 分组的 summary（`内容不同（已校验）`/`大小不同`/`仅时间戳候选 N（未校验）`）、`offset`、plans 精简。
+- `remote_file_diff` / `remote_read` / `remote_exec` / `remote_list`：输出截断、分页与 offset（见「性能」）。
+- 所有工具：`code → hint` 映射（未配置→去哪里配置、主机密钥变化→信任按钮、超时→先测试连接、占用/取消→先核对再重试、命令禁用→打开 allowExec 等）。
+- 系统提示词精简到约 150–200 字：只保留「已安装/入口、`remote_sync` 默认 dryRun 且需用户确认、自动同步只推不拉、长同步用 `remote_sync_status`、启动提示是后台信息不要抢用户任务」，不再列出不存在的工具或错误的 UI 位置。
+
+### 文档与测试
+
+- README 按 v1.1.0 现状重写：12 个工具、长任务进度/取消、自动同步健康度与只推不拉、备份批次与保留、`manualDeleteExtras`/`startupCheck`/`backupKeep`/`maxEntries` 设置、`.gitignore` 导入、前置条件（DSH 版本、仅 Web、Node ≥ 20、`pnpm install --ignore-scripts`）、安装/升级/回滚、开发与验证命令、诚实的已知限制。
+- 修正文档矛盾：真实服务器（约 2,000 个文件的 PolyBot 工作区）已验证传输、对比、推送/拉取、逐文件处理与备份；删除「未连接真实外部 SSH 服务器」等过期表述；统一工具数量为 12。
+- `docs/DESIGN.md` 补充 v1.1 as-built deltas（操作/健康度/定向对比/备份保留/启动检测/SFTP 超时/设置归一化/工具输出契约/UI/12 工具），清理 `provisional` 与「8 tools」旧表述。
+- 新增本 `CHANGELOG.md`。
+- `package.json`：版本 1.1.0；新增 `scripts.check`（循环 `node --check` 覆盖 `index.js`、`client.js`、`lib/*.js`）与 `scripts.test`（三个测试套件）；`engines.node >= 20`；`exports` 增加 `./package.json`；`files` 增加 `CHANGELOG.md`。
+- CI（`.github/workflows/tests.yml`）：`pnpm install --ignore-scripts` 后跑语法检查 + unit；安装 `python3` + `paramiko` 后跑 app-e2e 与 remote-e2e（环境无 python 时显式跳过并输出说明）；新增 Windows job 只跑 unit + 语法检查。
+- 测试套件扩展：`deleteExtras` 默认/配置回退、`applyPlan` 取消后的部分结果、备份批次与保留、`withLock` 等待/BUSY、`cancelOperation`、`startupCheck` 开关/缓存复用/失败记录、自动同步健康度、`paths` 定向同步、工具输出瘦身/分页、错误格式 `[CODE]`+hint、`/mkdir`、`/gitignore`、`/sync/cancel` 路由、批量接受的分批与 `skipped`。
+
+### 升级注意
+
+- **Host 代码更新后必须重启 DSH Host**（工具注册、系统提示词、路由与 Host 逻辑均在 Host 进程内）；**Client 代码更新后必须刷新 Web 页面**（Client bundle 不热更新）。
+- 配置**向后兼容**：旧字段（`autoSync`、`autoSyncDeletes`、`backup`、`allowExec`、`maxEntries`、`excludes` 等）保持原值；新字段（`manualDeleteExtras` 默认 `false`、`startupCheck` 默认 `true`、`backupKeep` 默认 `20`）在旧配置中缺省即用默认值，无需手动迁移。
+- **行为变化**：手动/AI 同步的 `deleteExtras` 默认值从 `true` 改为取 `manualDeleteExtras`（默认 `false`），即默认不再删除目标端多余文件；需要删除时请显式开启或传参。自动同步的删除传播仍由 `autoSyncDeletes` 单独控制（默认关闭）。
+- **从早期包名升级**：若之前安装的是早期包名（`@local/remote-workspace-sync`），需先在插件管理器中移除旧 bundle，再安装 `dsh-remote-workspace-sync`。
+- **回滚**：重新安装 v1.0.0 的 bundle → 重启 Host → 刷新页面；回滚前建议备份 `$DSH_HOME/remote-workspace-sync/config.json`（插件自身也会保留 `config.json.bak`）。
+- 无新增运行时依赖，无新增构建步骤；Node 要求 `>= 20`（`engines.node`）。
+
+## [1.0.0] - 2026-10-20
+
+首次公开发布。
+
+- 通过 SSH 连接远程服务器，实时浏览远程目录并选择远程文件夹。
+- 本地/远程对比（仅本地、仅远程、内容不同、类型冲突）+ 推送/拉取计划与后果预览。
+- 手动同步：覆盖/删除前备份到目标端 `.dsh-remote-sync-backup/<时间戳>/`；排除规则；`maxEntries` 上限；主机密钥 TOFU。
+- 自动同步（默认关闭，仅推送本地新增/修改，删除传播单独开关）。
+- 会话启动不一致提示（注入后台消息，引导 AI 询问同步方向）。
+- 逐文件差异/合并编辑器：并排行级差异、按块选择、整文件接受、应用合并到本地/远程。
+- AI 工具 11 个：`remote_status`、`remote_diff`、`remote_sync`、`remote_list`、`remote_read`、`remote_write`、`remote_exec`、`remote_test_connection`、`remote_file_diff`、`remote_resolve_file`、`remote_exclude`。
+- 服务器配置复用、凭据存 DSH 凭据服务、配置原子写入 + `.bak` 恢复、性能优化（`find` 扫描 + 哈希缓存）、深色/浅色主题适配。

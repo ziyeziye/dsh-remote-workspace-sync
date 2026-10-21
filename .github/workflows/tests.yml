@@ -6,6 +6,7 @@ on:
 
 jobs:
   unit:
+    name: unit + syntax checks (ubuntu)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,10 +17,68 @@ jobs:
         with:
           version: 11
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: node tests/sync-unit.mjs
-      - run: node --check index.js
-      - run: node --check client.js
-      - run: node --check lib/app.js
-      - run: node --check lib/remote.js
-      - run: node --check lib/routes.js
-      - run: node --check lib/tools.js
+      - name: Syntax check all entry files (node --check)
+        run: pnpm run check
+      - name: Unit tests (compare/plan/apply/backup/excludes)
+        run: node tests/sync-unit.mjs
+
+  e2e:
+    name: app + remote E2E (ubuntu, python fixture)
+    runs-on: ubuntu-latest
+    env:
+      # fixtures/fixture-server.mjs resolves DSH_PYTHON first; setup-python
+      # provides `python` (toolcache, so pip works without PEP 668 flags).
+      DSH_PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install SSH fixture dependency (python + paramiko)
+        id: python
+        run: |
+          if command -v python >/dev/null 2>&1; then
+            python -m pip install --disable-pip-version-check paramiko
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          elif command -v python3 >/dev/null 2>&1; then
+            python3 -m pip install --disable-pip-version-check paramiko
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "DSH_PYTHON=python3" >> "$GITHUB_ENV"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=E2E skipped::python/python3 is not available on this runner; the paramiko SSH fixture cannot start, so app-e2e and remote-e2e are skipped (unit + syntax checks still run in the unit job)."
+          fi
+      - name: App E2E (config, HTTP routes, watcher, startup check, tools)
+        if: steps.python.outputs.available == 'true'
+        run: node tests/app-e2e.mjs
+      - name: Remote E2E (SSH/SFTP, exec, host key, timeouts)
+        if: steps.python.outputs.available == 'true'
+        run: node tests/remote-e2e.mjs
+      - name: Note skipped E2E
+        if: steps.python.outputs.available != 'true'
+        run: |
+          echo "::notice::E2E suites skipped: no python interpreter for the local SSH fixture. Install python3 + paramiko to cover app-e2e and remote-e2e."
+
+  windows:
+    name: unit + syntax checks (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Syntax check all entry files (node --check)
+        run: pnpm run check
+      - name: Unit tests (compare/plan/apply/backup/excludes)
+        run: node tests/sync-unit.mjs
