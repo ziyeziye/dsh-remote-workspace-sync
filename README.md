@@ -1,5 +1,9 @@
 # 远程工作区同步（Remote Workspace Sync）
 
+[![tests](https://github.com/go-enols/dsh-remote-workspace-sync/actions/workflows/tests.yml/badge.svg)](https://github.com/go-enols/dsh-remote-workspace-sync/actions/workflows/tests.yml)
+[![version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/go-enols/dsh-remote-workspace-sync/releases/tag/v1.1.0)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 一个 DeepSeek Harness（DSH）插件：把本地工作区通过 SSH 连接到远程服务器文件夹，支持对比、手动/自动同步，并把这些能力和远程文件/命令操作暴露给 AI。
 
 - 当前版本：**v1.1.0**（变更见 [CHANGELOG.md](CHANGELOG.md)）
