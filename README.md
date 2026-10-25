@@ -1,12 +1,12 @@
 # 远程工作区同步（Remote Workspace Sync）
 
 [![tests](https://github.com/go-enols/dsh-remote-workspace-sync/actions/workflows/tests.yml/badge.svg)](https://github.com/go-enols/dsh-remote-workspace-sync/actions/workflows/tests.yml)
-[![version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/go-enols/dsh-remote-workspace-sync/releases/tag/v1.1.0)
+[![version](https://img.shields.io/badge/version-1.2.1-blue)](https://github.com/go-enols/dsh-remote-workspace-sync/releases/tag/v1.2.1)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 一个 DeepSeek Harness（DSH）插件：把本地工作区通过 SSH 连接到远程服务器文件夹，支持对比、手动/自动同步，并把这些能力和远程文件/命令操作暴露给 AI。
 
-- 当前版本：**v1.1.0**（变更见 [CHANGELOG.md](CHANGELOG.md)）
+- 当前版本：**v1.2.1**（变更见 [CHANGELOG.md](CHANGELOG.md)）
 - GitHub: <https://github.com/go-enols/dsh-remote-workspace-sync>
 - 安装后的 bundle 名为 `dsh-remote-workspace-sync`；唯一的运行时依赖 `ssh2` 由 DSH 插件管理器在 GitHub 安装时安装，本地克隆安装需先自行安装依赖（见「安装 / 升级 / 回滚」）。
 
@@ -17,7 +17,7 @@
 | DSH | 已在 **DSH 0.2.1-rc.2**（profile `desktop`，Web GUI）上验证。插件使用 Host 插件 API，DSH 升级可能改变 API；升级 DSH 后若插件报加载/API 错误，请回滚到已验证的插件版本 |
 | 界面 | 仅验证 **Web 版 GUI**。Electron `file://` 桌面外壳的 IPC 传输未适配 |
 | Node.js | 开发与测试需要 **Node ≥ 20**（`package.json` 的 `engines.node` 已声明）；插件运行时使用 DSH Host 自带的 Node |
-| 依赖 | 仅 `ssh2`（纯 JS，可用 `--ignore-scripts` 安装，无原生编译）；v1.1.0 未新增任何运行时依赖或构建步骤 |
+| 依赖 | 仅 `ssh2`（纯 JS，可用 `--ignore-scripts` 安装，无原生编译）；v1.2.1 未新增任何运行时依赖或构建步骤 |
 | 网络 | Host 进程需能 SSH 访问目标服务器（插件运行在 Host 进程，不受工作区沙箱限制） |
 | 服务器 | 支持密码 / 私钥（可带口令）/ SSH Agent 认证的 OpenSSH 服务器；需要 SFTP 子系统；远程扫描在优先使用 GNU `find` 时最快，没有 `find` 时回退 SFTP 遍历 |
 
@@ -197,7 +197,7 @@
 
 ## 开发与验证
 
-要求 Node ≥ 20（CI 使用 Node 24）。三个测试套件与 probe 都可在本地运行：
+要求 Node ≥ 20（CI 使用 Node 24）。四个测试套件与 probe 都可在本地运行：
 
 ```bash
 # 依赖（本地开发必需；ssh2 是唯一运行时依赖，无需编译）
@@ -206,19 +206,22 @@ pnpm install --ignore-scripts
 # 1) 对比/计划/执行/备份/排除规则（不需要 SSH）
 node tests/sync-unit.mjs
 
-# 2) 应用层 E2E：服务器/工作区配置、HTTP 路由、自动同步 watcher、会话提示、新路由
+# 2) 自动同步写锁死锁/取消回归（不需要 SSH，卡死通道用假 SFTP 会话模拟）
+node tests/deadlock-repro.mjs
+
+# 3) 应用层 E2E：服务器/工作区配置、HTTP 路由、自动同步 watcher、会话提示、新路由
 node tests/app-e2e.mjs
 
-# 3) SSH/SFTP 传输层 E2E（本地 paramiko fixture）
+# 4) SSH/SFTP 传输层 E2E（本地 paramiko fixture）
 node tests/remote-e2e.mjs
 
-# 4) SSH fixture / 传输层自检
+# 5) SSH fixture / 传输层自检
 node probe/ssh-probe.mjs
 
 # 语法检查全部入口（index.js、client.js、lib/*.js）
 pnpm run check          # 没有 pnpm 时可用 npm run check
 
-# 一次跑三个套件（需要 python3 + paramiko）
+# 一次跑四个套件（app-e2e/remote-e2e 需要 python3 + paramiko）
 pnpm test
 ```
 
@@ -242,6 +245,18 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 ```
 
 然后把 `install_bundle` 的 target 指向仓库目录（本地 bundle 以链接方式安装）。**修改源码后：Host 代码需要重启 DSH Host 才生效，Client 代码需要刷新 Web 页面**（Client bundle 不热更新）。
+
+### 升级（v1.2.0 → v1.2.1）
+
+1. 用上面的方式安装/更新到 v1.2.1。
+2. **重启 DSH Host**（Host 插件与工具注册需要重启生效；本地 link 安装若已自动重载插件，也建议重启一次确保版本一致）。
+3. **刷新 Web 页面**（Client bundle 需要重新加载；取消按钮现在会带上具体操作 id）。
+4. 配置与 `state.json` 完全兼容，无需迁移；`autoSync` / `autoSyncDeletes` 等设置保持原值。
+5. 行为变化（都是稳定性修复）：
+   - 自动同步批次现在有**硬性上限**（默认 10 分钟，插件选项 `autoSyncBatchDeadlineMs` 可调）：超时批次会被中止、未完成文件放回队列、写锁立即释放；不会再出现“一直同步中”把写锁占死。
+   - **取消立即生效**：自动同步批次会在途传输就中断（不再等文件边界），且取消后会暂停到下一次文件变化或重新开启自动同步；取消不再计入自动同步失败数。
+   - 推送失败的文件**留在队列重试**（此前会静默丢弃该变更）；远端和本地都未写入的文件不会丢。
+   - 若升级前 Host 里已经卡了一个“一直同步中”的操作，升级重启后会自动清掉（`state.json` 的 `inProgress` 被标记为 interrupted，相关变更仍在 `pending` 队列里）。
 
 ### 升级（v1.1.0 → v1.2.0）
 

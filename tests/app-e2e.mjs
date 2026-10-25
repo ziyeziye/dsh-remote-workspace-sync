@@ -1048,7 +1048,8 @@ try {
     toolOut = await callTool('remote_sync_status', { workspaceId, cancel: true })
     assert.equal(toolOut.cancelled, true)
     assert.equal(toolOut.operationId, probeOperation.id)
-    assert.ok(toolOut.summary.includes('已请求取消'))
+    assert.ok(toolOut.summary.includes('已取消操作'))
+    assert.ok(toolOut.summary.includes('立即'), 'the summary must say cancellation is immediate, not boundary-deferred')
     assert.equal(probeOperation.cancelRequested, true)
     assert.equal(probeOperation.controller.signal.aborted, true)
   } finally {
@@ -1224,6 +1225,10 @@ try {
   assert.equal(result.json.ok, true)
   assert.equal(app.watchers.has(workspaceId2), false)
   await rm(path.join(workspaceRoot2, 'degraded.txt'), { force: true })
+  // A file whose push failed stays queued (it is not on the remote yet) and
+  // stopWatcher moved it into the recovered queue. This section is only about
+  // the files it queues itself below, so drop the leftover here.
+  app.recoveredPending.delete(workspaceId2)
 
   /* ------------------------------------------------------------------ */
   /* 28. startup check: off switch, diffCache reuse, mtime filter, fail   */

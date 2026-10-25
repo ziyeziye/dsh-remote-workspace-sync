@@ -1,6 +1,6 @@
 {
   "name": "dsh-remote-workspace-sync",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "Connect a DeepSeek Harness workspace to a remote server over SSH, compare and sync files, and let the agent operate the remote server.",
   "license": "MIT",
@@ -44,8 +44,8 @@
   },
   "scripts": {
     "check": "node -e \"const fs=require('node:fs');const cp=require('node:child_process');const files=['index.js','client.js',...fs.readdirSync('lib').filter((f)=>f.endsWith('.js')).map((f)=>'lib/'+f)];for(const f of files){cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'});console.log('  syntax ok: '+f)}console.log('checked '+files.length+' entry files')\"",
-    "test": "node tests/sync-unit.mjs && node tests/app-e2e.mjs && node tests/remote-e2e.mjs",
-    "test:unit": "node tests/sync-unit.mjs",
+    "test": "node tests/sync-unit.mjs && node tests/deadlock-repro.mjs && node tests/app-e2e.mjs && node tests/remote-e2e.mjs",
+    "test:unit": "node tests/sync-unit.mjs && node tests/deadlock-repro.mjs",
     "test:e2e": "node tests/app-e2e.mjs && node tests/remote-e2e.mjs",
     "probe": "node probe/ssh-probe.mjs"
   },

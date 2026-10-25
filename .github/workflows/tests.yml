@@ -21,6 +21,8 @@ jobs:
         run: pnpm run check
       - name: Unit tests (compare/plan/apply/backup/excludes)
         run: node tests/sync-unit.mjs
+      - name: Auto-sync deadlock regression (transport-free)
+        run: node tests/deadlock-repro.mjs
 
   e2e:
     name: app + remote E2E (ubuntu, python fixture)
@@ -82,3 +84,5 @@ jobs:
         run: pnpm run check
       - name: Unit tests (compare/plan/apply/backup/excludes)
         run: node tests/sync-unit.mjs
+      - name: Auto-sync deadlock regression (transport-free)
+        run: node tests/deadlock-repro.mjs

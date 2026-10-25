@@ -276,12 +276,13 @@ window.__ModuleLoader__.load({
         phaseApply: '写入文件',
         phaseCleanup: '收尾清理',
         activeOperation: '正在执行',
-        activeOperationHint: 'Host 正在执行该操作；取消会在当前文件边界停下。',
+        activeOperationHint: 'Host 正在执行该操作；取消会立即中止在途传输，未完成的变更保留。',
         elapsed: '已用 {elapsed}',
         processedOf: '{processed} / {total}',
         cancelOperation: '取消操作',
         cancelling: '取消中…',
         operationCancelled: '操作已取消',
+        operationCancelledAutoSync: '已取消本次自动同步批次：剩余变更保留在队列中，等下次文件变化再继续。',
         operationCancelFailed: '取消失败：{message}',
         noActiveOperation: '当前没有可取消的操作（可能刚刚结束）',
         syncTrouble: '上次请求失败或超时：{message}',
@@ -742,12 +743,13 @@ window.__ModuleLoader__.load({
         phaseApply: 'Writing files',
         phaseCleanup: 'Cleaning up',
         activeOperation: 'Running',
-        activeOperationHint: 'The Host is running this operation; cancel stops it at the current file boundary.',
+        activeOperationHint: 'The Host is running this operation; cancel stops in-flight transfers immediately and keeps unfinished changes queued.',
         elapsed: 'elapsed {elapsed}',
         processedOf: '{processed} / {total}',
         cancelOperation: 'Cancel operation',
         cancelling: 'Cancelling…',
         operationCancelled: 'Operation cancelled',
+        operationCancelledAutoSync: 'Auto-sync batch cancelled: remaining changes stay queued and resume on the next file change.',
         operationCancelFailed: 'Cancel failed: {message}',
         noActiveOperation: 'Nothing to cancel right now (it may have just finished)',
         syncTrouble: 'Last request failed or timed out: {message}',
@@ -3348,7 +3350,16 @@ window.__ModuleLoader__.load({
         'div',
         { className: 'rws-scroll' },
         activeOps.map((op) =>
-          h(ActiveOperationCard, { key: op.id || `${op.kind}:${op.startedAt}`, t, op, cancelling, onCancel: onCancelOperation }),
+          h(ActiveOperationCard, {
+            key: op.id || `${op.kind}:${op.startedAt}`,
+            t,
+            op,
+            cancelling,
+            // Pass the exact operation: with an auto-sync batch and a waiting
+            // manual sync on screen, a workspace-only cancel used to hit the
+            // manual one and leave the batch running.
+            onCancel: () => onCancelOperation(op.id),
+          }),
         ),
         localSyncing
           ? h(ActiveOperationCard, {
@@ -3363,7 +3374,7 @@ window.__ModuleLoader__.load({
                 waiting: false,
               },
               cancelling,
-              onCancel: onCancelOperation,
+              onCancel: () => onCancelOperation(),
             })
           : null,
         localComparing
@@ -3371,7 +3382,7 @@ window.__ModuleLoader__.load({
               t,
               op: { id: 'local-compare', kind: 'compare', startedAt: busyStartedAt || Date.now(), processed: 0, total: 0, waiting: false },
               cancelling,
-              onCancel: onCancelOperation,
+              onCancel: () => onCancelOperation(),
             })
           : null,
         syncTrouble
@@ -4622,14 +4633,16 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const cancelOperation = async () => {
+      const cancelOperation = async (operationId) => {
         const id = workspaceIdRef.current
         if (!id || cancelling) return
         setCancelling(true)
         try {
-          const value = await api('sync/cancel', { method: 'POST', body: { workspaceId: id } })
+          const body = { workspaceId: id }
+          if (typeof operationId === 'string' && operationId && !operationId.startsWith('local-')) body.operationId = operationId
+          const value = await api('sync/cancel', { method: 'POST', body })
           if (!mountedRef.current) return
-          if (value?.cancelled) showOk(t('operationCancelled'))
+          if (value?.cancelled) showOk(value?.kind === 'auto-sync' ? t('operationCancelledAutoSync') : t('operationCancelled'))
           else showWarn(t('noActiveOperation'))
           await refreshStatus()
           notifyChanged()
@@ -5439,7 +5452,7 @@ window.__ModuleLoader__.load({
                           setPreview(null)
                           setPreviewPaths([])
                         },
-                        onCancelOperation: () => void cancelOperation(),
+                        onCancelOperation: (operationId) => void cancelOperation(operationId),
                         cancelling,
                         busyStartedAt,
                         syncTrouble,
