@@ -14,7 +14,7 @@
 
 | 项目 | 要求 |
 |---|---|
-| DSH | 已在 **DSH 0.4.0-rc.2**（profile `desktop`）上验证，`package.json` 声明 `engines.dsh: ^0.4.0-rc.2`。DSH 0.4 移除了 `Workspace.path`，插件统一通过 `workspaceRegistry.environments.mainDirectory(defaultEnvironmentId)` 读取工作区主目录，并保留旧字段回退 |
+| DSH | 已在 **DSH 0.4.0-rc.1**（Tauri 桌面）与 **DSH 0.4.0-rc.2**（Electron 桌面）上验证，`package.json` 声明 `engines.dsh: ^0.4.0-rc.1`。DSH 0.4 移除了 `Workspace.path`，插件统一通过 `workspaceRegistry.environments.mainDirectory(defaultEnvironmentId)` 读取工作区主目录，并保留旧字段回退 |
 | 界面 | **Web 版 GUI 与 Electron 桌面版均支持**。桌面版页面通过 `dsh-app://app` 提供静态壳并把请求转发给本机 Host，插件沿用 `platform: "web"` 客户端、相对路径 `fetch("api/…")` 与同一条 Host 路由；不需要额外适配 |
 | Node.js | 开发与测试需要 **Node ≥ 20**（`package.json` 的 `engines.node` 已声明）；插件运行时使用 DSH Host 自带的 Node |
 | 依赖 | 仅 `ssh2`（纯 JS，可用 `--ignore-scripts` 安装，无原生编译）；v1.2.1 未新增任何运行时依赖或构建步骤 |
@@ -30,7 +30,7 @@
 
 ## v1.3.0 主要变化
 
-- **适配 DSH 0.4.0-rc.2**：修复工作区目录读取。DSH 0.4 的 workspace 存储升到 v3 并移除了 `Workspace.path`，旧代码在对比、自动同步监听和启动检测里把 `undefined` 传给 `fs`，表现为「对比失败：The "path" argument must be of type string. Received undefined」与「无法监听工作区变化」。现在统一用默认环境的主目录（`environments.mainDirectory(defaultEnvironmentId)`），工作区列表标题回退为目录名；旧版 `workspace.path` 仍作为兼容回退。
+- **适配 DSH 0.4（0.4.0-rc.1 / 0.4.0-rc.2）**：修复工作区目录读取。DSH 0.4 的 workspace 存储升到 v3 并移除了 `Workspace.path`，旧代码在对比、自动同步监听和启动检测里把 `undefined` 传给 `fs`，表现为「对比失败：The "path" argument must be of type string. Received undefined」与「无法监听工作区变化」。现在统一用默认环境的主目录（`environments.mainDirectory(defaultEnvironmentId)`），工作区列表标题回退为目录名；旧版 `workspace.path` 仍作为兼容回退。
 - **桌面版支持**：确认 DSH 0.4 的 Electron 桌面端就是「静态页面 `dsh-app://app` + 本机 loopback Host（`/api` 与 `/plugins` 转发）」，插件现有 Host/Client 形态在桌面端可用；已在运行中的桌面端重新加载插件并确认 watcher 成功启动。README 中「桌面 IPC 未适配」的旧限制已移除。
 - **自动同步不再回推自己的写入**：拉取、接受远程版本、合并编辑器写本地会产生 `fs.watch` 事件，旧逻辑会把它当成用户修改再推送回远程（导致远程备份膨胀、状态被污染）。现在在写入前登记「自己写入的精确路径 + 2.5 秒 TTL」，watcher 丢弃对应的回声事件；同时永远忽略 `.dsh-rws-tmp-` 原子写临时文件与备份目录事件。参考了 VS Code SFTP 在下载/拉取期间跳过 watcher 上传的做法。
 - **参考 VS Code SFTP 的体验**：设置项更名为「保存时自动上传（本地 → 远程）」，说明其等价于 `uploadOnSave`；「最近自动同步」卡片新增本次上传/删除的文件名列表（最多列出 10 个）；对比页筛选栏新增「选中 Git 改动」按钮（`GET /git-changes`），只选中 git 工作区改动且仍存在本地差异的文件，再沿用现有的预览与确认流程推送（对应 VS Code SFTP 的 Upload Changed Files）。
@@ -312,7 +312,7 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 
 ## 已知限制
 
-- 桌面版与 Web 版共用同一套 Host/Client 实现；桌面版验证依赖 Electron 的 `dsh-app://app` 转发（DSH 0.4.0-rc.2），更早的 DSH 桌面壳可能不同。
+- 桌面版与 Web 版共用同一套 Host/Client 实现；已验证 Electron 的 `dsh-app://app` 转发（DSH 0.4.0-rc.2）与 Tauri 桌面运行时（DSH 0.4.0-rc.1），更早的 DSH 桌面壳可能不同。
 - **没有自动化浏览器视觉/交互回归测试**：布局、浅色/深色、焦点陷阱、Escape 关闭、实时切换语言等需要人工点一遍确认；CI 覆盖的是 Host 逻辑与 HTTP 路由。
 - 自动同步**只推不拉**：远程变化必须手动对比后拉取；没有远程文件系统 watcher。
 - 自动同步依赖 Node 的 `fs.watch(dir, { recursive: true })` 文件监听：Windows/macOS 原生支持；Linux 的 recursive 监听需要较新的 Node 版本（较旧版本会启动失败）。监听未启动会以 `autoSyncHealth.state='stopped'` 暴露（并带 `lastError`），此时请改用手动同步。
@@ -323,7 +323,7 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 - 备份保留只清理符合 ISO 时间戳命名的备份目录；手工创建的其他目录不会被删除。
 - 运行态持久化（`state.json`）是 best-effort：写盘失败只记日志；重启对账只针对 `autoSync=true` 的工作区，单次最多入队 100 个文件（超出会提示手动同步），且同样**只推不拉**。删除只依赖 `autoSyncDeletes` 且要求扫描可信。
 - 「导入 .gitignore」是一次性预览合并，不支持 `!` 取反等完整 gitignore 语义。
-- 插件依赖 Host 插件 API；DSH 升级后若 API 变化可能需要升级插件版本（本项目在 DSH 0.4.0-rc.2 上验证）。
+- 插件依赖 Host 插件 API；DSH 升级后若 API 变化可能需要升级插件版本（本项目在 DSH 0.4.0-rc.1 / 0.4.0-rc.2 上验证）。
 
 ## License
 

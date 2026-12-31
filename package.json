@@ -41,7 +41,7 @@
   ],
   "engines": {
     "node": ">=20",
-    "dsh": "^0.4.0-rc.2"
+    "dsh": "^0.4.0-rc.1"
   },
   "scripts": {
     "check": "node -e \"const fs=require('node:fs');const cp=require('node:child_process');const files=['index.js','client.js',...fs.readdirSync('lib').filter((f)=>f.endsWith('.js')).map((f)=>'lib/'+f)];for(const f of files){cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'});console.log('  syntax ok: '+f)}console.log('checked '+files.length+' entry files')\"",

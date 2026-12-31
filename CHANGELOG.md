@@ -8,9 +8,9 @@
 
 ### 适配
 
-- **DSH 0.4.0-rc.2**：DSH 0.4 的工作区存储升到 v3，移除了 `Workspace.path`，工作区目录改由默认环境提供（`workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`）。新增 `lib/workspaces.js` 的 `workspaceDirectory()` 并在所有读取处统一使用（对比、启动对账、配置视图、自动同步 watcher、自动同步批次、工作区列表标题、工具目标解析、自动同步开关保存、本地备份清理），同时保留旧字段回退；工作区环境缺失时抛出明确的 `WORKSPACE_NOT_FOUND` 而不是把 `undefined` 传给文件系统。修复报错 `The "path" argument must be of type string. Received undefined`（对比失败、无法监听工作区变化）。
+- **DSH 0.4（0.4.0-rc.1 / 0.4.0-rc.2）**：DSH 0.4 的工作区存储升到 v3，移除了 `Workspace.path`，工作区目录改由默认环境提供（`workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`）。新增 `lib/workspaces.js` 的 `workspaceDirectory()` 并在所有读取处统一使用（对比、启动对账、配置视图、自动同步 watcher、自动同步批次、工作区列表标题、工具目标解析、自动同步开关保存、本地备份清理），同时保留旧字段回退；工作区环境缺失时抛出明确的 `WORKSPACE_NOT_FOUND` 而不是把 `undefined` 传给文件系统。修复报错 `The "path" argument must be of type string. Received undefined`（对比失败、无法监听工作区变化）。
 - **桌面版**：DSH 0.4 的 Electron 桌面端通过 `dsh-app://app` 提供静态壳并把 `/api`、`/plugins` 转发到本机 loopback Host，插件的 `dsh.client.platform: "web"`、相对路径 `fetch("api/…")`、`connection.fetch.register()` 路由与 4 个 Client slot 均无需改动即可在桌面端工作；README 移除了过时的「桌面 IPC 未适配」说明。
-- `package.json`：版本 1.3.0；`engines` 增加 `"dsh": "^0.4.0-rc.2"`。
+- `package.json`：版本 1.3.0；`engines` 增加 `"dsh": "^0.4.0-rc.1"`。
 
 ### 修复
 
