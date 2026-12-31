@@ -432,6 +432,80 @@ try {
     await app.stateStore.dispose()
     console.log('ok 6 - cancel targets the operation id it was given')
   }
+
+  /* ---------------------------------------------------------------- */
+  /* 7. Overwriting an existing remote file must use posix-rename     */
+  /*    when available; OpenSSH's standard SFTP RENAME refuses to     */
+  /*    overwrite and returns the bare "Failure" error.               */
+  /* ---------------------------------------------------------------- */
+  {
+    const { RESERVED_TEMP_SUFFIX } = await import('../lib/local.js')
+    const makeStream = () => {
+      const stream = new EventEmitter()
+      stream.end = () => setImmediate(() => stream.emit('close'))
+      stream.destroy = () => {}
+      return stream
+    }
+    const makeSftp = (options = {}) => {
+      const calls = []
+      const sftp = {
+        createWriteStream: () => makeStream(),
+        ext_openssh_rename(from, to, callback) {
+          calls.push(['ext', from, to])
+          if (options.extError) callback(options.extError)
+          else callback(null)
+        },
+        rename(from, to, callback) {
+          calls.push(['rename', from, to])
+          if (options.renameError) callback(options.renameError)
+          else callback(null)
+        },
+        unlink(abs, callback) {
+          calls.push(['unlink', abs])
+          callback(null)
+        },
+      }
+      if (options.noExt) delete sftp.ext_openssh_rename
+      return { sftp, calls }
+    }
+    const makeConnection = (sftp) => {
+      const connection = new RemoteConnection({ host: 'h', port: 22, username: 'u', remoteDir: '/r' }, {})
+      connection.sftp = sftp
+      return connection
+    }
+    {
+      const { sftp, calls } = makeSftp({ renameError: Object.assign(new Error('Failure'), { code: 4 }) })
+      await makeConnection(sftp)._writeStream('/r/a.txt', Buffer.from('data'))
+      assert.equal(calls[0][0], 'ext', 'posix-rename must be tried first')
+      assert.equal(calls.filter((call) => call[0] === 'rename').length, 0, 'standard rename must not run')
+    }
+    {
+      const { sftp, calls } = makeSftp({ noExt: true })
+      await makeConnection(sftp)._writeStream('/r/b.txt', Buffer.from('data'))
+      assert.equal(calls[0][0], 'rename', 'servers without the extension fall back to standard rename')
+    }
+    {
+      const failure = Object.assign(new Error('Failure'), { code: 4 })
+      const { sftp, calls } = makeSftp({
+        extError: new Error('Server does not support this extended request'),
+        renameError: failure,
+      })
+      let error = null
+      try {
+        await makeConnection(sftp)._writeStream('/r/c.txt', Buffer.from('data'))
+      } catch (caught) {
+        error = caught
+      }
+      assert.equal(error?.code, 'SFTP_RENAME_FAILED')
+      assert.ok(String(error?.message).includes('重命名失败'), error?.message)
+      assert.equal(error?.sftpCode, 4, 'the raw SFTP status code stays available')
+      assert.ok(
+        calls.some((call) => call[0] === 'unlink' && call[1].includes(RESERVED_TEMP_SUFFIX)),
+        'the temp file must be cleaned up when both rename requests fail',
+      )
+    }
+    console.log('ok 7 - SFTP overwrite prefers posix-rename and reports rename failures clearly')
+  }
 } finally {
   Object.assign(TIMEOUTS, realTimeouts)
 }

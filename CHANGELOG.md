@@ -4,6 +4,13 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [1.3.1] - 2026-12-31
+
+### 修复
+
+- **覆盖已存在的远程文件失败（SFTP `Failure`）**：OpenSSH 的标准 SFTP `RENAME` 拒绝覆盖已存在文件（返回 `SSH_FX_FAILURE`），而 `lib/remote.js` 的原子写使用「临时文件 + rename」覆盖目标。结果：自动同步/手动推送时**新建**文件成功、**覆盖**已有文件全部失败，错误只显示裸 `Failure`，失败文件留在自动同步队列中反复重试（实测 20 个已有文件连续失败 11 次，包含 `resources/css/creator.css`）。现在优先使用 OpenSSH `posix-rename@openssh.com` 扩展做原子覆盖；服务器不支持该扩展时回退标准 `rename`。若两者都失败，错误会明确说明 `SFTP_RENAME_FAILED` 并保留原始 `sftpCode`，临时文件仍会清理。
+- `tests/deadlock-repro.mjs`：新增 ok 7，覆盖「优先 posix-rename、不支持时回退 rename、两者都失败时清理临时文件并返回明确错误」。
+
 ## [1.3.0] - 2026-12-31
 
 ### 适配

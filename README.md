@@ -1,12 +1,12 @@
 # 远程工作区同步（Remote Workspace Sync）
 
 [![tests](https://github.com/go-enols/dsh-remote-workspace-sync/actions/workflows/tests.yml/badge.svg)](https://github.com/go-enols/dsh-remote-workspace-sync/actions/workflows/tests.yml)
-[![version](https://img.shields.io/badge/version-1.3.0-blue)](https://github.com/go-enols/dsh-remote-workspace-sync/releases/tag/v1.3.0)
+[![version](https://img.shields.io/badge/version-1.3.1-blue)](https://github.com/go-enols/dsh-remote-workspace-sync/releases/tag/v1.3.1)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 一个 DeepSeek Harness（DSH）插件：把本地工作区通过 SSH 连接到远程服务器文件夹，支持对比、手动/自动同步，并把这些能力和远程文件/命令操作暴露给 AI。
 
-- 当前版本：**v1.3.0**（变更见 [CHANGELOG.md](CHANGELOG.md)）
+- 当前版本：**v1.3.1**（变更见 [CHANGELOG.md](CHANGELOG.md)）
 - GitHub: <https://github.com/go-enols/dsh-remote-workspace-sync>
 - 安装后的 bundle 名为 `dsh-remote-workspace-sync`；唯一的运行时依赖 `ssh2` 由 DSH 插件管理器在 GitHub 安装时安装，本地克隆安装需先自行安装依赖（见「安装 / 升级 / 回滚」）。
 
@@ -27,6 +27,10 @@
 - **工作区配置**：只选择「服务器 + 远程文件夹」以及同步设置（排除规则、自动同步、备份、是否允许 AI 执行远程命令等）。
 
 因此在对话里打开配置面板时，**不需要再输入地址、账号或密码**：直接选服务器、选远程文件夹、调整设置即可。
+
+## v1.3.1 主要变化
+
+- **修复覆盖已有远程文件失败（SFTP `Failure`）**：OpenSSH 的标准 SFTP `RENAME` 拒绝覆盖已存在文件，导致「新建远程文件成功、覆盖已有文件全部失败（裸 `Failure`）」，失败文件继续留在自动同步队列反复重试。现在优先使用 OpenSSH `posix-rename@openssh.com` 扩展做原子覆盖，不支持时回退标准 `rename`；两者都失败会返回明确的 `SFTP_RENAME_FAILED`（保留原始 `sftpCode`）并清理临时文件。
 
 ## v1.3.0 主要变化
 
@@ -257,6 +261,12 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 ```
 
 然后把 `install_bundle` 的 target 指向仓库目录（本地 bundle 以链接方式安装）。**修改源码后：Host 代码需要重启 DSH Host 才生效，Client 代码需要刷新 Web 页面**（Client bundle 不热更新）。
+
+### 升级（v1.3.0 → v1.3.1）
+
+1. 安装/更新到 v1.3.1 并重新加载 Host 插件（本地 link 安装调用插件管理器的重新启用即可，或重启 DSH Host）。
+2. 刷新桌面/Web 窗口。
+3. 配置与 `state.json` 完全兼容；之前因覆盖失败留在队列里的文件会自动重试并完成。
 
 ### 升级（v1.2.1 → v1.3.0）
 
