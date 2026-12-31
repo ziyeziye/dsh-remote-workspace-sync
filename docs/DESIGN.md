@@ -1,6 +1,6 @@
 # Remote Workspace Sync — design contract
 
-Status: **as-built**. v1.0.0 shipped on 2026-10-20; v1.1.0 is the current release. Verified against DSH **0.2.1-rc.2** (profile `desktop`, Web GUI) and against a real SSH server (PolyBot workspace, ~2,000 entries) in addition to the loopback paramiko fixture.
+Status: **as-built**. v1.0.0 shipped on 2026-10-20; v1.3.0 is the current release. Verified against DSH **0.4.0-rc.2** (profile `desktop`, Web GUI and Electron desktop) and against a real SSH server (PolyBot workspace, ~2,000 entries) in addition to the loopback paramiko fixture.
 
 ## Product requirements (from the user)
 

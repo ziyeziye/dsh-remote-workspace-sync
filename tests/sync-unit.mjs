@@ -32,6 +32,8 @@ import {
 import { collectTrees, diffTrees, buildPlan, applyPlan, describePlan, pushSingleFile, backupStamp } from '../lib/sync.js'
 import { normalizeExcludes, normalizeConfig, defaultConfig, saveConfig, getConfig } from '../lib/store.js'
 import { RemoteSyncApp } from '../lib/app.js'
+import { workspaceDirectory, listWorkspaceViews, resolveWorkspaceTarget } from '../lib/workspaces.js'
+import { parseGitStatusPorcelain, listGitChangedFiles } from '../lib/git.js'
 
 const work = await mkdtemp(path.join(tmpdir(), 'rws-unit-'))
 process.env.DSH_HOME = path.join(work, 'dsh-home')
@@ -662,6 +664,143 @@ if (process.platform !== 'win32') {
   } finally {
     await chmod(locked, 0o755).catch(() => {})
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* 18. DSH 0.4: Workspace.path is replaced by the default environment   */
+/* ------------------------------------------------------------------ */
+
+{
+  const registry = {
+    environments: {
+      mainDirectory: (id) => (id === 'env-new' ? localRoot : undefined),
+    },
+    list: () => [
+      { id: 'ws-new', title: '', defaultEnvironmentId: 'env-new', sessionIds: ['s-new'] },
+      { id: 'ws-legacy', title: 'Legacy', path: remoteRoot, sessionIds: [] },
+    ],
+    get: (id) => (id === 'ws-new' ? { id: 'ws-new', title: '', defaultEnvironmentId: 'env-new', sessionIds: ['s-new'] } : undefined),
+    resolveByPath: async () => ({ id: 'ws-new', title: '', defaultEnvironmentId: 'env-new', sessionIds: [] }),
+  }
+  const views = listWorkspaceViews(registry)
+  assert.equal(views[0].path, localRoot, '0.4 workspace directory must come from the default environment')
+  assert.equal(views[0].title, path.basename(localRoot), 'untitled workspace title falls back to the directory name')
+  assert.equal(views[1].path, remoteRoot, 'legacy workspace.path fallback must still work')
+  assert.equal(
+    workspaceDirectory(registry, { id: 'ws-missing', defaultEnvironmentId: 'unknown' }),
+    undefined,
+    'missing environments must not throw',
+  )
+  const ctx = {
+    workspaceRegistry: registry,
+    agents: { get: () => undefined },
+    workingDirectory: { get: () => localRoot },
+  }
+  const target = await resolveWorkspaceTarget(ctx, { workspaceId: 'ws-new' })
+  assert.equal(target.workspacePath, localRoot, 'resolveWorkspaceTarget must return the environment main directory')
+  const bySession = await resolveWorkspaceTarget(ctx, { sessionId: 's-new' })
+  assert.equal(bySession.workspacePath, localRoot, 'session resolution must use the environment main directory')
+}
+
+/* ------------------------------------------------------------------ */
+/* 19. Git working-tree changes (Upload Changed Files equivalent)       */
+/* ------------------------------------------------------------------ */
+
+{
+  const parsed = parseGitStatusPorcelain(' M src/a.js\0?? new file.txt\0R  new-name.js\0old-name.js\0 D removed.txt\0')
+  assert.deepEqual(
+    parsed.map((entry) => entry.path),
+    ['src/a.js', 'new file.txt', 'new-name.js', 'removed.txt'],
+    'porcelain -z parsing must keep spaces, skip renamed sources and normalize every change type',
+  )
+  assert.equal(parsed[0].status, 'M')
+  assert.equal(parsed[1].status, '??')
+  assert.equal(parsed[2].status, 'R')
+  assert.deepEqual(
+    parseGitStatusPorcelain(' M sub/a.txt\0 M other/out.txt\0', { prefix: 'sub/' }).map((entry) => entry.path),
+    ['a.txt'],
+    'a workspace in a repository subdirectory must only get its own workspace-relative paths',
+  )
+
+  const repo = path.join(work, 'git-repo')
+  const plain = path.join(work, 'not-a-repo')
+  await mkdir(repo, { recursive: true })
+  await mkdir(plain, { recursive: true })
+  let gitAvailable = true
+  try {
+    const { execFileSync } = await import('node:child_process')
+    execFileSync('git', ['init', '-q'], { cwd: repo })
+    execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: repo })
+    execFileSync('git', ['config', 'user.name', 'Test'], { cwd: repo })
+    await writeFile(path.join(repo, 'tracked.txt'), 'v1')
+    execFileSync('git', ['add', 'tracked.txt'], { cwd: repo })
+    execFileSync('git', ['commit', '-q', '-m', 'init'], { cwd: repo })
+    await writeFile(path.join(repo, 'tracked.txt'), 'v2')
+    await writeFile(path.join(repo, 'untracked.txt'), 'new')
+    const result = await listGitChangedFiles(repo)
+    assert.equal(result.available, true)
+    assert.deepEqual(result.entries.map((entry) => entry.path).sort(), ['tracked.txt', 'untracked.txt'])
+    // A workspace nested inside the repository only sees changes inside it,
+    // reported relative to the workspace (not the repository root).
+    const nested = path.join(repo, 'sub')
+    await mkdir(nested, { recursive: true })
+    await writeFile(path.join(nested, 'inner.txt'), 'inside')
+    const nestedResult = await listGitChangedFiles(nested)
+    assert.equal(nestedResult.available, true)
+    assert.deepEqual(
+      nestedResult.entries.map((entry) => entry.path),
+      ['inner.txt'],
+      'nested workspace must strip the repo prefix and exclude outside changes',
+    )
+  } catch (error) {
+    if (error?.code === 'ENOENT') gitAvailable = false
+    else throw error
+  }
+  if (gitAvailable) {
+    const outside = await listGitChangedFiles(plain)
+    assert.equal(outside.available, false)
+    assert.equal(outside.reason, 'NOT_A_GIT_REPO')
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 20. applyPlan starts the watcher suppression window after download   */
+/* ------------------------------------------------------------------ */
+
+{
+  const root2 = path.join(work, 'apply-local')
+  await mkdir(root2, { recursive: true })
+  const events = []
+  let readFinishedAt = 0
+  const plan = {
+    direction: 'pull',
+    backup: false,
+    actions: [{ kind: 'create', target: 'local', path: 'slow.txt' }],
+    summary: {},
+    scanIncomplete: false,
+  }
+  const remote = {
+    async readFile() {
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      readFinishedAt = Date.now()
+      return Buffer.from('slow payload')
+    },
+  }
+  const result = await applyPlan({
+    plan,
+    remote,
+    localRoot: root2,
+    remoteDir: '/remote',
+    onLocalMutation: (rel, kind) => events.push({ rel, kind, at: Date.now() }),
+  })
+  assert.equal(result.ok, true)
+  assert.equal(await readFile(path.join(root2, 'slow.txt'), 'utf8'), 'slow payload')
+  assert.ok(events.length >= 1)
+  assert.ok(
+    events[0].at >= readFinishedAt,
+    'the suppression TTL must start after a slow remote read, not before it',
+  )
+  assert.equal(events.at(-1).rel, 'slow.txt')
 }
 
 await rm(work, { recursive: true, force: true })

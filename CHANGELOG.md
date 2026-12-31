@@ -4,6 +4,30 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [1.3.0] - 2026-12-31
+
+### 适配
+
+- **DSH 0.4.0-rc.2**：DSH 0.4 的工作区存储升到 v3，移除了 `Workspace.path`，工作区目录改由默认环境提供（`workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`）。新增 `lib/workspaces.js` 的 `workspaceDirectory()` 并在所有读取处统一使用（对比、启动对账、配置视图、自动同步 watcher、自动同步批次、工作区列表标题、工具目标解析、自动同步开关保存、本地备份清理），同时保留旧字段回退；工作区环境缺失时抛出明确的 `WORKSPACE_NOT_FOUND` 而不是把 `undefined` 传给文件系统。修复报错 `The "path" argument must be of type string. Received undefined`（对比失败、无法监听工作区变化）。
+- **桌面版**：DSH 0.4 的 Electron 桌面端通过 `dsh-app://app` 提供静态壳并把 `/api`、`/plugins` 转发到本机 loopback Host，插件的 `dsh.client.platform: "web"`、相对路径 `fetch("api/…")`、`connection.fetch.register()` 路由与 4 个 Client slot 均无需改动即可在桌面端工作；README 移除了过时的「桌面 IPC 未适配」说明。
+- `package.json`：版本 1.3.0；`engines` 增加 `"dsh": "^0.4.0-rc.2"`。
+
+### 修复
+
+- **自动同步回推自己的写入**：拉取、接受远程版本、合并编辑器写本地会在本地触发 `fs.watch`，旧逻辑会把它们当作用户改动再推送回远程。现在在本地写入前登记精确路径 + 2.5 秒抑制窗口，watcher 丢弃回声事件（同一 TTL 内覆盖 Windows 的重复 rename/change 事件），并始终忽略 `.dsh-rws-tmp-` 临时文件与备份目录事件。`applyPlan` 新增可选 `onLocalMutation` 回调，三类本地写入口均已接入。
+- **升级后陈旧错误**：旧版本持久化的「无法监听工作区变化 / 自动同步监听…」错误在 watcher 成功启动后被清除（失败计数归零、`lastError=null`），健康度恢复为 `active`。
+
+### 参考 VS Code SFTP 的体验改进
+
+- 设置项文案改为「保存时自动上传（本地 → 远程）」，提示明确等价于 `uploadOnSave`；「最近自动同步」卡片新增本次上传/删除的文件名列表（最多 10 个，超出显示 `… +N`）。
+- 对比页筛选栏新增「选中 Git 改动」：Host 新增 `GET /api/remote-workspace-sync/git-changes`，通过 `git rev-parse --show-prefix` + `git status --porcelain=v1 -z --untracked-files=all -- .`（`lib/git.js`，使用 `execFile` 不经过 shell）读取工作区改动并换算为工作区相对路径（工作区位于仓库子目录时不会混入仓库其他目录的改动，也不改写 POSIX 文件名中的反斜杠）；客户端只选中对比结果中存在的本地改动，随后沿用现有预览/确认推送流程；非 Git 仓库返回 `available:false, reason:"NOT_A_GIT_REPO"`，界面给出明确提示。
+
+### 测试
+
+- `tests/sync-unit.mjs`：新增 DSH 0.4 工作区形状（`defaultEnvironmentId` + `environments.mainDirectory`）回归、旧 `workspace.path` 回退、`resolveWorkspaceTarget` 两种入口，以及 Git status 解析（含空格、重命名、删除、未跟踪、子目录工作区前缀裁剪）与真实 git 仓库测试；新增 `applyPlan` 的抑制窗口必须从远程读取完成后开始的时序断言。
+- `tests/app-e2e.mjs`：测试用假 `workspaceRegistry` 改为 DSH 0.4 形状；新增自动同步回声抑制（接受远程版本、合并写本地后都不回到远程）、删除传播与 `pushedFiles/deletedFiles`、陈旧 watcher 错误清除、`git-changes` 非仓库返回结构断言。
+- 运行验证：`sync-unit`、`deadlock-repro`、`app-e2e`、`remote-e2e` 与 `npm run check` 全部通过；桌面端实际重新加载插件后 watcher 成功启动、`state.json` 陈旧错误被清除。
+
 ## [1.2.1] - 2026-10-25
 
 ### 修复

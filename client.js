@@ -80,8 +80,8 @@ window.__ModuleLoader__.load({
         excludes: '排除规则',
         excludesPlaceholder: '.git, node_modules, dist',
         excludesHint: '逗号分隔的目录/文件名或相对路径通配符，同步时忽略。',
-        autoSync: '自动同步（本地 → 远程）',
-        autoSyncHint: '本地文件变更时自动推送到远程。默认关闭，保存后生效。',
+        autoSync: '保存时自动上传（本地 → 远程）',
+        autoSyncHint: '外观与 VS Code SFTP 的 uploadOnSave 一致：保存/修改本地文件后自动上传到远程。默认关闭，保存后生效。',
         autoSyncDeletes: '自动同步删除',
         autoSyncDeletesHint: '本地删除文件时也删除远程对应文件（默认关闭，风险更高）。',
         backup: '同步前备份',
@@ -415,6 +415,8 @@ window.__ModuleLoader__.load({
         lastAutoSyncErrors: '失败明细',
         lastAutoSyncAt: '时间 {time}',
         lastAutoSyncPending: '待处理 {count}',
+        lastAutoSyncUploaded: '已上传文件',
+        lastAutoSyncDeleted: '已删除远程文件',
         activityAt: '{time}',
         watcherStopped: '自动同步已开启，但监听未在运行',
         watcherStoppedHint: '本地变更不会被自动推送。请重新保存配置或重启 Host 后再试。',
@@ -467,6 +469,12 @@ window.__ModuleLoader__.load({
         closeDialog: '关闭对话框',
         selectAllFiltered: '全选当前筛选结果',
         unselectAllFiltered: '取消全选筛选结果',
+        selectGitChanges: '选中 Git 改动',
+        selectGitHint: '只选中有 Git 改动的文件（对应 VS Code SFTP 的 Upload Changed Files）',
+        gitSelected: '已选中 {selected} 个 Git 改动文件（Git 共 {changed} 项；只选中对比结果中存在的本地改动）',
+        gitNoDiffSelection: 'Git 有 {count} 处改动，但对比结果中没有对应的本地差异（可能已同步或已排除）',
+        gitNotRepo: '当前工作区不是 Git 仓库',
+        gitUnavailable: '无法读取 Git 状态：{message}',
         diffLimitNote: '最多加载 2000 条差异',
         batchAcceptHint: '“接受”会立即逐文件写入，建议先确认；推送/拉取选中则先预览。',
         noActionPreview: '该方向没有需要执行的动作。',
@@ -547,8 +555,8 @@ window.__ModuleLoader__.load({
         excludes: 'Exclude rules',
         excludesPlaceholder: '.git, node_modules, dist',
         excludesHint: 'Comma-separated names or relative globs ignored during sync.',
-        autoSync: 'Auto-sync (local → remote)',
-        autoSyncHint: 'Push local changes automatically. Off by default; applies after saving.',
+        autoSync: 'Upload on save (local → remote)',
+        autoSyncHint: 'Like VS Code SFTP uploadOnSave: saving or changing a local file uploads it automatically. Off by default; applies after saving.',
         autoSyncDeletes: 'Auto-sync deletions',
         autoSyncDeletesHint: 'Also delete remote files when deleted locally (off by default; riskier).',
         backup: 'Back up before sync',
@@ -882,6 +890,8 @@ window.__ModuleLoader__.load({
         lastAutoSyncErrors: 'Failure details',
         lastAutoSyncAt: 'at {time}',
         lastAutoSyncPending: '{count} pending',
+        lastAutoSyncUploaded: 'Uploaded files',
+        lastAutoSyncDeleted: 'Deleted remote files',
         activityAt: '{time}',
         watcherStopped: 'Auto-sync is on but the watcher is not running',
         watcherStoppedHint: 'Local changes will not be pushed automatically. Re-save the configuration or restart the Host.',
@@ -934,6 +944,12 @@ window.__ModuleLoader__.load({
         closeDialog: 'Close dialog',
         selectAllFiltered: 'Select filtered results',
         unselectAllFiltered: 'Unselect filtered results',
+        selectGitChanges: 'Select git changes',
+        selectGitHint: 'Select files with git working-tree changes (like VS Code SFTP Upload Changed Files)',
+        gitSelected: 'Selected {selected} git-changed file(s) (git reports {changed}; only local differences present in the compare list are selected)',
+        gitNoDiffSelection: 'Git reports {count} change(s), but none has a matching local difference (already synced or excluded)',
+        gitNotRepo: 'This workspace is not a git repository',
+        gitUnavailable: 'Cannot read git status: {message}',
         diffLimitNote: 'Loads up to 2000 differences',
         batchAcceptHint: '"Accept" writes files immediately one by one; consider confirming first. Push/pull selected previews first.',
         noActionPreview: 'Nothing to do in this direction.',
@@ -3266,6 +3282,8 @@ window.__ModuleLoader__.load({
       onToggleSelected,
       onSelectVisible,
       onClearSelection,
+      gitSelection,
+      onSelectGitChanges,
       filterText,
       onFilterText,
       kindFilter,
@@ -3523,8 +3541,20 @@ window.__ModuleLoader__.load({
                         },
                         allVisibleSelected ? t('unselectAllFiltered') : t('selectAllFiltered'),
                       ),
+                      h(
+                        Btn,
+                        {
+                          small: true,
+                          onClick: onSelectGitChanges,
+                          disabled: Boolean(gitSelection?.loading),
+                          title: t('selectGitHint'),
+                        },
+                        gitSelection?.loading ? t('loading') : t('selectGitChanges'),
+                      ),
                     ),
                     h('div', { className: 'rws-hint', style: { margin: '0 0 6px' } }, t('selectFilteredHint')),
+                    gitSelection?.notice ? h('div', { className: 'rws-hint', style: { margin: '0 0 6px' } }, gitSelection.notice) : null,
+                    gitSelection?.error ? h('div', { className: 'rws-hint rws-danger-text', style: { margin: '0 0 6px' } }, gitSelection.error) : null,
                     selectedCount > 0
                       ? h(
                           'div',
@@ -3887,6 +3917,20 @@ window.__ModuleLoader__.load({
                 `${t('actionCreate')} ${autoSync.pushed || 0} · ${t('actionDelete')} ${autoSync.deleted || 0} · ${t('actionSkip')} ${autoSync.skipped || 0}`,
               ),
               healthPending > 0 ? h('div', { className: 'rws-hint' }, fill(t('lastAutoSyncPending'), { count: healthPending })) : null,
+              Array.isArray(autoSync.pushedFiles) && autoSync.pushedFiles.length > 0
+                ? h(
+                    'div',
+                    { className: 'rws-hint', style: { wordBreak: 'break-all' } },
+                    `${t('lastAutoSyncUploaded')}: ${autoSync.pushedFiles.slice(0, 10).join(', ')}${autoSync.pushedFiles.length > 10 ? ` … +${autoSync.pushedFiles.length - 10}` : ''}`,
+                  )
+                : null,
+              Array.isArray(autoSync.deletedFiles) && autoSync.deletedFiles.length > 0
+                ? h(
+                    'div',
+                    { className: 'rws-hint', style: { wordBreak: 'break-all' } },
+                    `${t('lastAutoSyncDeleted')}: ${autoSync.deletedFiles.slice(0, 10).join(', ')}${autoSync.deletedFiles.length > 10 ? ` … +${autoSync.deletedFiles.length - 10}` : ''}`,
+                  )
+                : null,
               status?.autoSyncHealth?.lastError ? h('div', { className: 'rws-hint rws-danger-text' }, status.autoSyncHealth.lastError) : null,
               autoSyncFailures.length > 0 || healthFailures > 0
                 ? h(
@@ -4075,6 +4119,8 @@ window.__ModuleLoader__.load({
       const [testError, setTestError] = useState(null)
       const [status, setStatus] = useState(null)
       const [diff, setDiff] = useState(null)
+      const diffRef = useRef(null)
+      diffRef.current = diff
       const [preview, setPreview] = useState(null)
       const [previewPaths, setPreviewPaths] = useState([])
       const [syncResult, setSyncResult] = useState(null)
@@ -4092,6 +4138,7 @@ window.__ModuleLoader__.load({
       const [fileDiffBusy, setFileDiffBusy] = useState('')
       const [excludingPath, setExcludingPath] = useState('')
       const [selectedPaths, setSelectedPaths] = useState([])
+      const [gitSelection, setGitSelection] = useState({ loading: false, notice: null, error: null })
       const [filterText, setFilterText] = useState('')
       const [kindFilter, setKindFilter] = useState('all')
       const [saveState, setSaveState] = useState('idle')
@@ -4196,6 +4243,7 @@ window.__ModuleLoader__.load({
           const seq = (viewSeqRef.current += 1)
           const isCurrent = () => mountedRef.current && seq === viewSeqRef.current
           setBusy('load')
+          setGitSelection({ loading: false, notice: null, error: null })
           try {
             const value = await api(`config?workspaceId=${encodeURIComponent(id)}`)
             if (!isCurrent()) return
@@ -4673,6 +4721,43 @@ window.__ModuleLoader__.load({
 
       const clearSelection = () => setSelectedPaths([])
 
+      const selectGitChanges = async () => {
+        if (!workspaceId) return
+        const seq = viewSeqRef.current
+        setGitSelection({ loading: true, notice: null, error: null })
+        try {
+          const value = await api(`git-changes?workspaceId=${encodeURIComponent(workspaceId)}`)
+          if (!mountedRef.current || seq !== viewSeqRef.current) return
+          if (!value?.available) {
+            setGitSelection({
+              loading: false,
+              notice: null,
+              error:
+                value?.reason === 'NOT_A_GIT_REPO'
+                  ? t('gitNotRepo')
+                  : fill(t('gitUnavailable'), { message: value?.message || value?.reason || '' }),
+            })
+            return
+          }
+          const changed = new Set((value.entries || []).map((entry) => entry.path))
+          const entries = Array.isArray(diffRef.current?.entries) ? diffRef.current.entries : []
+          const selectable = entries.filter((entry) => changed.has(entry.path)).map((entry) => entry.path)
+          setSelectedPaths(selectable)
+          setGitSelection({
+            loading: false,
+            error: null,
+            notice:
+              selectable.length > 0
+                ? fill(t('gitSelected'), { selected: selectable.length, changed: changed.size })
+                : fill(t('gitNoDiffSelection'), { count: changed.size }),
+          })
+        } catch (error) {
+          if (!mountedRef.current || seq !== viewSeqRef.current) return
+          const info = errInfo(error)
+          setGitSelection({ loading: false, notice: null, error: fill(t('gitUnavailable'), { message: displayError(t, info) }) })
+        }
+      }
+
       const batchPreview = (direction) => {
         if (selectedPaths.length > 0) void previewSync(direction, selectedPaths)
       }
@@ -5134,6 +5219,7 @@ window.__ModuleLoader__.load({
         setServerTestResult(null)
         setServerTestError(null)
         setSelectedPaths([])
+        setGitSelection({ loading: false, notice: null, error: null })
         setDiff(null)
         setPreview(null)
         setPreviewPaths([])
@@ -5469,6 +5555,8 @@ window.__ModuleLoader__.load({
                         onToggleSelected: toggleSelected,
                         onSelectVisible: selectVisible,
                         onClearSelection: clearSelection,
+                        gitSelection,
+                        onSelectGitChanges: () => void selectGitChanges(),
                         filterText,
                         onFilterText: setFilterText,
                         kindFilter,

@@ -40,17 +40,23 @@ const workspaceId = 'ws-test-1'
 const workspaceId2 = 'ws-test-2'
 const secrets = new Map()
 
+// DSH 0.4 workspace storage v3: the directory lives on the workspace's default
+// environment instead of Workspace.path (removed in 0.4.0-alpha.1).
+const environmentDirectories = new Map([
+  ['env-test-1', workspaceRoot],
+  ['env-test-2', workspaceRoot2],
+])
 const workspace = {
   id: workspaceId,
-  path: workspaceRoot,
   title: 'E2E Workspace',
+  defaultEnvironmentId: 'env-test-1',
   sessionIds: [],
   updatedAt: new Date().toISOString(),
 }
 const workspace2 = {
   id: workspaceId2,
-  path: workspaceRoot2,
   title: 'E2E Workspace 2',
+  defaultEnvironmentId: 'env-test-2',
   sessionIds: [],
   updatedAt: new Date().toISOString(),
 }
@@ -64,7 +70,13 @@ const ctx = {
     list: () => workspaces,
     get: (id) => workspaces.find((item) => item.id === id),
     resolveByPath: async (p) =>
-      workspaces.find((item) => path.resolve(p) === path.resolve(item.path)),
+      workspaces.find((item) => path.resolve(p) === path.resolve(environmentDirectories.get(item.defaultEnvironmentId))),
+    environments: {
+      mainDirectory: (id) => {
+        if (!environmentDirectories.has(id)) throw new Error('ENVIRONMENT_UNKNOWN')
+        return environmentDirectories.get(id)
+      },
+    },
   },
   agents: { get: (id) => agents.get(id) },
   workingDirectory: { get: (session) => session?.header?.cwd || workspaceRoot },
@@ -172,6 +184,12 @@ try {
   assert.equal(result.json.value.workspaces.length, 1)
   assert.equal(result.json.value.workspaces[0].id, workspaceId)
   assert.equal(result.json.value.workspaces[0].configured, false)
+
+  // git-changes reports a structured "not a repository" instead of throwing.
+  result = await callRoute('GET', '/api/remote-workspace-sync/git-changes', { query: `workspaceId=${workspaceId}` })
+  assert.equal(result.json.ok, true, JSON.stringify(result.json))
+  assert.equal(result.json.value.available, false)
+  assert.equal(result.json.value.reason, 'NOT_A_GIT_REPO')
 
   // 2. Create a reusable server profile (password goes to the credential fake).
   result = await callRoute('POST', '/api/remote-workspace-sync/servers', {
@@ -511,13 +529,80 @@ try {
   })
   assert.equal(autoPushed, true, 'auto-sync watcher did not push the local change')
   assert.equal(app.lastAutoSync.get(workspaceId)?.pushed, 1)
+  assert.ok(app.lastAutoSync.get(workspaceId)?.pushedFiles?.includes('auto.txt'), 'lastAutoSync must list uploaded files')
+
+  // Our own local writes (accept remote / pull / merge) must not be echoed
+  // back to the server by the auto-sync watcher.
+  await writeFile(path.join(remoteRoot, 'auto.txt'), 'auto from remote')
+  const accepted = await app.resolveFile({ workspaceId, path: 'auto.txt', direction: 'pull' })
+  assert.equal(accepted.action, 'overwrite-local')
+  assert.equal(await readFile(path.join(workspaceRoot, 'auto.txt'), 'utf8'), 'auto from remote')
+  await new Promise((resolve) => setTimeout(resolve, 1800))
+  assert.equal(
+    await readFile(path.join(remoteRoot, 'auto.txt'), 'utf8'),
+    'auto from remote',
+    'accepting the remote version must not be pushed back by auto-sync',
+  )
+  assert.equal(app.lastAutoSync.get(workspaceId)?.pushed, 1, 'an echo must not count as an auto-sync push')
+
+  // A merge result written only to local must not be echoed back either.
+  const merged = await app.mergeFile({
+    workspaceId,
+    path: 'auto.txt',
+    content: 'merged local only',
+    applyTo: 'local',
+  })
+  assert.equal(merged.applyTo, 'local')
+  assert.equal(await readFile(path.join(workspaceRoot, 'auto.txt'), 'utf8'), 'merged local only')
+  await new Promise((resolve) => setTimeout(resolve, 1800))
+  assert.equal(
+    await readFile(path.join(remoteRoot, 'auto.txt'), 'utf8'),
+    'auto from remote',
+    'a merge written to local must not be pushed back by auto-sync',
+  )
+  assert.equal(app.lastAutoSync.get(workspaceId)?.pushed, 1, 'a merge echo must not count as an auto-sync push')
+
+  // Deletion propagation (autoSyncDeletes) records the deleted file names.
+  await writeFile(path.join(workspaceRoot, 'auto-del.txt'), 'delete me')
+  assert.equal(
+    await waitFor(async () => {
+      try {
+        return (await readFile(path.join(remoteRoot, 'auto-del.txt'), 'utf8')) === 'delete me'
+      } catch {
+        return false
+      }
+    }),
+    true,
+    'auto-del.txt should be uploaded before the delete test',
+  )
+  result = await callRoute('POST', '/api/remote-workspace-sync/auto-sync', {
+    body: { workspaceId, enabled: true, autoSyncDeletes: true },
+  })
+  assert.equal(result.json.ok, true, JSON.stringify(result.json))
+  await rm(path.join(workspaceRoot, 'auto-del.txt'), { force: true })
+  assert.equal(
+    await waitFor(async () => {
+      try {
+        await readFile(path.join(remoteRoot, 'auto-del.txt'))
+        return false
+      } catch {
+        return true
+      }
+    }),
+    true,
+    'auto-sync deletion should remove the remote file when autoSyncDeletes is on',
+  )
+  assert.ok(
+    app.lastAutoSync.get(workspaceId)?.deletedFiles?.includes('auto-del.txt'),
+    'lastAutoSync must list deleted remote files',
+  )
 
   result = await callRoute('POST', '/api/remote-workspace-sync/auto-sync', { body: { workspaceId, enabled: false } })
   assert.equal(result.json.ok, true)
   assert.equal(app.watchers.has(workspaceId), false)
   await writeFile(path.join(workspaceRoot, 'auto.txt'), 'auto v2 (after disable)')
   await new Promise((resolve) => setTimeout(resolve, 1600))
-  assert.equal(await readFile(path.join(remoteRoot, 'auto.txt'), 'utf8'), 'auto v1')
+  assert.equal(await readFile(path.join(remoteRoot, 'auto.txt'), 'utf8'), 'auto from remote')
 
   // 12. Per-session mismatch notice injection on agent creation.
   workspace.sessionIds = ['session-1']
@@ -1229,6 +1314,29 @@ try {
   // stopWatcher moved it into the recovered queue. This section is only about
   // the files it queues itself below, so drop the leftover here.
   app.recoveredPending.delete(workspaceId2)
+
+  // A stale watcher-start error persisted from before an upgrade must clear
+  // as soon as the watcher actually runs again.
+  app.autoSyncHealth.set(workspaceId2, {
+    lastRunAt: null,
+    lastSuccessAt: null,
+    consecutiveFailures: 3,
+    lastError: '无法监听工作区变化: The "path" argument must be of type string. Received undefined',
+  })
+  result = await callRoute('POST', '/api/remote-workspace-sync/auto-sync', {
+    body: { workspaceId: workspaceId2, enabled: true, autoSyncDeletes: false },
+  })
+  assert.equal(result.json.ok, true, JSON.stringify(result.json))
+  assert.equal(await waitFor(async () => app.watchers.has(workspaceId2), 5000), true)
+  health = (await app.status({ workspaceId: workspaceId2 })).autoSyncHealth
+  assert.equal(health.state, 'active')
+  assert.equal(health.lastError, null)
+  assert.equal(health.consecutiveFailures, 0)
+  result = await callRoute('POST', '/api/remote-workspace-sync/auto-sync', {
+    body: { workspaceId: workspaceId2, enabled: false },
+  })
+  assert.equal(result.json.ok, true)
+  assert.equal(app.watchers.has(workspaceId2), false)
 
   /* ------------------------------------------------------------------ */
   /* 28. startup check: off switch, diffCache reuse, mtime filter, fail   */

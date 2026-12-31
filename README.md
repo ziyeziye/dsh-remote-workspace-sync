@@ -1,12 +1,12 @@
 # 远程工作区同步（Remote Workspace Sync）
 
 [![tests](https://github.com/go-enols/dsh-remote-workspace-sync/actions/workflows/tests.yml/badge.svg)](https://github.com/go-enols/dsh-remote-workspace-sync/actions/workflows/tests.yml)
-[![version](https://img.shields.io/badge/version-1.2.1-blue)](https://github.com/go-enols/dsh-remote-workspace-sync/releases/tag/v1.2.1)
+[![version](https://img.shields.io/badge/version-1.3.0-blue)](https://github.com/go-enols/dsh-remote-workspace-sync/releases/tag/v1.3.0)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 一个 DeepSeek Harness（DSH）插件：把本地工作区通过 SSH 连接到远程服务器文件夹，支持对比、手动/自动同步，并把这些能力和远程文件/命令操作暴露给 AI。
 
-- 当前版本：**v1.2.1**（变更见 [CHANGELOG.md](CHANGELOG.md)）
+- 当前版本：**v1.3.0**（变更见 [CHANGELOG.md](CHANGELOG.md)）
 - GitHub: <https://github.com/go-enols/dsh-remote-workspace-sync>
 - 安装后的 bundle 名为 `dsh-remote-workspace-sync`；唯一的运行时依赖 `ssh2` 由 DSH 插件管理器在 GitHub 安装时安装，本地克隆安装需先自行安装依赖（见「安装 / 升级 / 回滚」）。
 
@@ -14,8 +14,8 @@
 
 | 项目 | 要求 |
 |---|---|
-| DSH | 已在 **DSH 0.2.1-rc.2**（profile `desktop`，Web GUI）上验证。插件使用 Host 插件 API，DSH 升级可能改变 API；升级 DSH 后若插件报加载/API 错误，请回滚到已验证的插件版本 |
-| 界面 | 仅验证 **Web 版 GUI**。Electron `file://` 桌面外壳的 IPC 传输未适配 |
+| DSH | 已在 **DSH 0.4.0-rc.2**（profile `desktop`）上验证，`package.json` 声明 `engines.dsh: ^0.4.0-rc.2`。DSH 0.4 移除了 `Workspace.path`，插件统一通过 `workspaceRegistry.environments.mainDirectory(defaultEnvironmentId)` 读取工作区主目录，并保留旧字段回退 |
+| 界面 | **Web 版 GUI 与 Electron 桌面版均支持**。桌面版页面通过 `dsh-app://app` 提供静态壳并把请求转发给本机 Host，插件沿用 `platform: "web"` 客户端、相对路径 `fetch("api/…")` 与同一条 Host 路由；不需要额外适配 |
 | Node.js | 开发与测试需要 **Node ≥ 20**（`package.json` 的 `engines.node` 已声明）；插件运行时使用 DSH Host 自带的 Node |
 | 依赖 | 仅 `ssh2`（纯 JS，可用 `--ignore-scripts` 安装，无原生编译）；v1.2.1 未新增任何运行时依赖或构建步骤 |
 | 网络 | Host 进程需能 SSH 访问目标服务器（插件运行在 Host 进程，不受工作区沙箱限制） |
@@ -27,6 +27,15 @@
 - **工作区配置**：只选择「服务器 + 远程文件夹」以及同步设置（排除规则、自动同步、备份、是否允许 AI 执行远程命令等）。
 
 因此在对话里打开配置面板时，**不需要再输入地址、账号或密码**：直接选服务器、选远程文件夹、调整设置即可。
+
+## v1.3.0 主要变化
+
+- **适配 DSH 0.4.0-rc.2**：修复工作区目录读取。DSH 0.4 的 workspace 存储升到 v3 并移除了 `Workspace.path`，旧代码在对比、自动同步监听和启动检测里把 `undefined` 传给 `fs`，表现为「对比失败：The "path" argument must be of type string. Received undefined」与「无法监听工作区变化」。现在统一用默认环境的主目录（`environments.mainDirectory(defaultEnvironmentId)`），工作区列表标题回退为目录名；旧版 `workspace.path` 仍作为兼容回退。
+- **桌面版支持**：确认 DSH 0.4 的 Electron 桌面端就是「静态页面 `dsh-app://app` + 本机 loopback Host（`/api` 与 `/plugins` 转发）」，插件现有 Host/Client 形态在桌面端可用；已在运行中的桌面端重新加载插件并确认 watcher 成功启动。README 中「桌面 IPC 未适配」的旧限制已移除。
+- **自动同步不再回推自己的写入**：拉取、接受远程版本、合并编辑器写本地会产生 `fs.watch` 事件，旧逻辑会把它当成用户修改再推送回远程（导致远程备份膨胀、状态被污染）。现在在写入前登记「自己写入的精确路径 + 2.5 秒 TTL」，watcher 丢弃对应的回声事件；同时永远忽略 `.dsh-rws-tmp-` 原子写临时文件与备份目录事件。参考了 VS Code SFTP 在下载/拉取期间跳过 watcher 上传的做法。
+- **参考 VS Code SFTP 的体验**：设置项更名为「保存时自动上传（本地 → 远程）」，说明其等价于 `uploadOnSave`；「最近自动同步」卡片新增本次上传/删除的文件名列表（最多列出 10 个）；对比页筛选栏新增「选中 Git 改动」按钮（`GET /git-changes`），只选中 git 工作区改动且仍存在本地差异的文件，再沿用现有的预览与确认流程推送（对应 VS Code SFTP 的 Upload Changed Files）。
+- **升级后陈旧错误自动清除**：旧版本持久化的「无法监听工作区变化」在 watcher 正常启动后会被清空，健康度恢复 `active`，不再一直显示 degraded。
+- **测试**：新增 DSH 0.4 形状（`defaultEnvironmentId` + `environments.mainDirectory`）的工作区回归测试、watcher 回声抑制 E2E、陈旧 watcher 错误清除 E2E、Git 状态解析与真实 git 仓库测试。
 
 ## v1.2.0 主要变化
 
@@ -61,12 +70,13 @@
 - **测试连接**：检测 SSH/SFTP、主机指纹、远程文件夹是否存在与可写、往返延迟、服务器信息；结果按 SSH/SFTP、目录存在、可写三行 checklist 展示（未测试=未知），文件夹不存在可一键创建。
 - **对比与同步**：比较本地工作区与远程文件夹，列出仅本地/仅远程/内容不同/类型冲突/目录等差异；显示「推送到远程」「拉取到本地」两种计划各自的新增、覆盖、删除数量、字节数与后果；执行前可预览（含 Host 生成的说明与可展开的动作清单，默认 5 条、展开最多 30 条），默认先备份到目标端 `.dsh-remote-sync-backup/<时间戳>/`。
 - **长任务进度与取消**：对比与同步过程显示当前阶段、已处理/总数与已用时间；同步中可点「取消」；超时/失败后保留 sticky 错误提示并禁用确认按钮，直到重新对比。
-- **自动同步（默认关闭）**：开启并保存后，本地新增/修改自动推送到远程；删除传播可选；单文件 20 MiB 上限；健康度、连续失败与最后错误在状态卡与 dock 中可见。
+- **保存时自动上传（默认关闭）**：开启并保存后，本地新增/修改自动推送到远程（等价于 VS Code SFTP 的 `uploadOnSave`）；删除传播可选；单文件 20 MiB 上限；健康度、连续失败与最后错误在状态卡与 dock 中可见；「最近自动同步」会列出本次上传/删除的文件名。
 - **自动同步健康度**：`off`（未开启）/`active`（监听中且最近成功）/`degraded`（最近一次有失败）/`stopped`（应开启但 watcher 没在跑）；dock 与状态卡显示失败数，可展开错误明细。
 - **对话内不一致提示**：打开已配置工作区的会话时，后台检测（可用 `startupCheck` 关闭）；有**真差异**时注入 `[远程工作区同步]` 后台提示（差异摘要、两种同步后果、自动同步状态）。真差异指除「纯时间戳候选」和「哈希不可用」之外的全部差异，包括仅本地/仅远程/目录/类型冲突；纯 mtime 候选只计数、不注入。提示是背景信息，不强制打断用户当前任务，也不强制调用 `ask_user_question`。
 - **AI 操作远程服务器（12 个工具）**：`remote_status`、`remote_sync_status`、`remote_diff`、`remote_sync`、`remote_list`、`remote_read`、`remote_write`、`remote_exec`、`remote_test_connection`、`remote_file_diff`、`remote_resolve_file`、`remote_exclude`（详见「AI 工具」）。
 - **逐文件处理（VSCode 风格冲突解决）**：对比列表里每个文件都可以打开「文件差异」——左右并排显示本地/远程版本与行级高亮；可以按差异块选择「用本地 / 用远程 / 两者都保留」，再一键「应用合并（本地+远程）」或只写某一侧；也可以整文件「接受本地」「接受远程」。**其他差异不会被改动**，直到你主动执行完整同步或逐个处理。二进制/超大文件也可以直接整文件接受。
 - **多选与筛选**：差异列表支持按路径搜索、按 6 种差异类型筛选（含目录）、勾选/全选可见项；可以只「推送选中 / 拉取选中 / 接受选中版本 / 排除选中」，批量操作不会动未选中的差异，超过 100 条时客户端分批执行并显示进度，Host 返回的 `skipped` 会提示出来。
+- **选中 Git 改动**：对比页筛选栏的「选中 Git 改动」读取工作区 `git status --porcelain -z`，只选中有 Git 工作区改动且仍在对比结果中存在的文件，再走「推送选中」的现有预览/确认流程；不是 Git 仓库时会给出明确提示而不报错。
 - **排除同步项**：对比列表里任意文件/目录可直接「排除」，写入该工作区的排除规则，后续对比和同步都会忽略它；不会删除本地或远程文件。设置页的「排除规则」为 chips 编辑器，支持增删单条、来源标注、目录规则识别、冗余与 200 条上限提示，并可「导入 .gitignore」。
 - **配置持久化与自动保存**：工作区设置修改后约 1 秒自动保存（保存时显示「已自动保存 HH:MM:SS」，失败可见），并显示配置存储位置；配置写入采用原子替换并在每次写入前保留 `config.json.bak`，重启或异常退出不会丢配置。
 - **备份批次与保留**：覆盖/删除目标端前默认先备份；一次自动同步批次共用一个备份目录；`backupKeep` 控制每个工作区保留的备份目录数量（默认 20，0=不清理，上限 500），只清理符合 ISO 时间戳命名的目录，best-effort。
@@ -96,7 +106,8 @@
    - 支持搜索/类型筛选、勾选多个文件后批量推送、拉取、接受或排除（超过 100 条会分批执行并显示进度）；
    - 点「排除」把该文件/目录加入排除规则，之后不再参与对比和同步；
    - 也可以点「全部推送到远程」「全部拉取到本地」处理全部差异；会先显示后果预览，确认后执行；执行中可取消。
-7. 打开该工作区的会话时，对话底部状态条和会话内提示会反映远程状态；有真差异时 AI 会收到后台提示（设置里可用 `startupCheck` 关闭）。
+7. 在「对比与同步」筛选栏点「选中 Git 改动」可快速选中本次 git 改动对应的本地差异（对应 VS Code SFTP 的 Upload Changed Files），再点「推送选中到远程」并确认预览。
+8. 打开该工作区的会话时，对话底部状态条和会话内提示会反映远程状态；有真差异时 AI 会收到后台提示（设置里可用 `startupCheck` 关闭）。
 
 ## 长任务：进度、超时与取消
 
@@ -119,12 +130,13 @@
 - `remote_exec` 以远程登录用户身份执行命令，**无远程沙箱**；工作区配置 `allowExec` **默认开启**，不需要时请在工作区设置里关闭（关闭后 `remote_exec` 会被拒绝）。插件运行在 Host 进程，只连接可信服务器。
 - AI 的 `remote_sync` 默认只预览（`dryRun:true`）；系统提示与工具描述要求先说明后果并经用户确认后才 `dryRun:false`。
 
-## 自动同步：只推不拉
+## 自动同步（保存时自动上传）：只推不拉
 
 - 自动同步**只监听本地并推送**（新增/修改；删除需另开 `autoSyncDeletes`），**不会自动拉取远程变化**——远程变更请手动「对比」后拉取。
 - 触发与批次：本地变更 debounce 后推送；距首个事件 ≥5 秒强制 flush；单批次最多 100 个文件或 64 MB，超出分片执行；一次批次共用一个备份时间戳；每个文件处理前重新读取配置/排除规则（保存设置后立即生效）。
 - 健康度：`status.autoSyncHealth.state` 为 `off`/`active`/`degraded`/`stopped`，并给出 `lastRunAt`、`lastSuccessAt`、`consecutiveFailures`、`lastError`、`pendingFiles`。失败按指数退避重试（1s/2s/5s/10s/30s/60s 上限），不按事件立即重连；失败详情在状态卡中可展开，AI 的 `remote_status` summary 也会直接给出失败数与首个错误。
 - 被排除、超过 20 MiB、位于 `.dsh-remote-sync-backup` 内的文件不会被推送。
+- 插件自身写本地产生的变更（拉取、接受远程版本、合并编辑器写本地）不会触发回推：写入前按精确路径登记 2.5 秒抑制窗口，watcher 丢弃该路径的回声事件；原子写临时文件（`.dsh-rws-tmp-`）与备份目录事件始终忽略。
 - watcher 启动是幂等的；启动失败会体现在 `autoSyncHealth`（`stopped`/`lastError`），不会静默。
 - watcher 出错不再永久停摆：按 1s/5s/30s 退避最多重启 3 次，超限后明确提示并标记需要重新对账；无文件名的监听事件也会标记重新对账，而不是被丢弃。
 - 停止监听（关闭自动同步、切换工作区、Host 退出）时**未处理的变更会持久化**到 `state.json`，下次启动继续处理；Host 重启后若上次运行中断，会在约 2 秒后对 `autoSync` 工作区做一次对账（单次最多入队 100 个文件，超出会提示手动同步；工作区正忙时跳过）。
@@ -143,7 +155,7 @@
 | `serverId` | 空 | 复用的服务器配置 id |
 | `remoteDir` | 空 | 远程目录（绝对路径或服务器上可解析的路径） |
 | `excludes` | `.git, node_modules, .dsh-remote-sync-backup` | 排除规则；保存时归一化，上限 200 条（超限会提示 `excludesTruncated`） |
-| `autoSync` | `false` | 自动同步（本地 → 远程，只推不拉） |
+| `autoSync` | `false` | 保存时自动上传（本地 → 远程，只推不拉；等价于 VS Code SFTP `uploadOnSave`） |
 | `autoSyncDeletes` | `false` | 自动同步是否传播本地删除 |
 | `backup` | `true` | 覆盖/删除目标端前先备份 |
 | `backupKeep` | `20` | 每个工作区保留的备份目录数（0=不清理，上限 500） |
@@ -246,6 +258,18 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 
 然后把 `install_bundle` 的 target 指向仓库目录（本地 bundle 以链接方式安装）。**修改源码后：Host 代码需要重启 DSH Host 才生效，Client 代码需要刷新 Web 页面**（Client bundle 不热更新）。
 
+### 升级（v1.2.1 → v1.3.0）
+
+1. 用上面的方式安装/更新到 v1.3.0（GitHub 或本地目录）。
+2. **重启 DSH Host**（Host 插件需要重新加载）；桌面版如果已重新加载插件，刷新窗口即可看到新的客户端文案与「选中 Git 改动」按钮。
+3. **刷新 Web 页面**（Client bundle 需要重新加载）。
+4. 配置与 `state.json` 完全兼容，无需迁移；服务器密钥与工作区配置保持不变。
+5. 行为变化：
+   - 自动同步不会再把插件自己的拉取/接受远程/合并写入回推到远程；此前这些回声可能产生额外的远程写入与备份。
+   - 旧版本在 `state.json` 中留下的「无法监听工作区变化」错误会在 watcher 正常启动后清除，健康度回到 `active`。
+   - 设置项文案从「自动同步（本地 → 远程）」改为「保存时自动上传（本地 → 远程）」，字段名 `autoSync` 不变。
+   - 新增只读路由 `GET /api/remote-workspace-sync/git-changes` 与对比页的「选中 Git 改动」按钮（不需要 git 也能正常使用其他功能）。
+
 ### 升级（v1.2.0 → v1.2.1）
 
 1. 用上面的方式安装/更新到 v1.2.1。
@@ -288,7 +312,7 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 
 ## 已知限制
 
-- 仅验证 **Web 版 GUI**；Electron `file://` 桌面外壳的 IPC 传输未适配。
+- 桌面版与 Web 版共用同一套 Host/Client 实现；桌面版验证依赖 Electron 的 `dsh-app://app` 转发（DSH 0.4.0-rc.2），更早的 DSH 桌面壳可能不同。
 - **没有自动化浏览器视觉/交互回归测试**：布局、浅色/深色、焦点陷阱、Escape 关闭、实时切换语言等需要人工点一遍确认；CI 覆盖的是 Host 逻辑与 HTTP 路由。
 - 自动同步**只推不拉**：远程变化必须手动对比后拉取；没有远程文件系统 watcher。
 - 自动同步依赖 Node 的 `fs.watch(dir, { recursive: true })` 文件监听：Windows/macOS 原生支持；Linux 的 recursive 监听需要较新的 Node 版本（较旧版本会启动失败）。监听未启动会以 `autoSyncHealth.state='stopped'` 暴露（并带 `lastError`），此时请改用手动同步。
@@ -299,7 +323,7 @@ pnpm install --ignore-scripts   # 必须先装依赖：link 安装不会替你�
 - 备份保留只清理符合 ISO 时间戳命名的备份目录；手工创建的其他目录不会被删除。
 - 运行态持久化（`state.json`）是 best-effort：写盘失败只记日志；重启对账只针对 `autoSync=true` 的工作区，单次最多入队 100 个文件（超出会提示手动同步），且同样**只推不拉**。删除只依赖 `autoSyncDeletes` 且要求扫描可信。
 - 「导入 .gitignore」是一次性预览合并，不支持 `!` 取反等完整 gitignore 语义。
-- 插件依赖 Host 插件 API；DSH 升级后若 API 变化可能需要升级插件版本（本项目在 DSH 0.2.1-rc.2 上验证）。
+- 插件依赖 Host 插件 API；DSH 升级后若 API 变化可能需要升级插件版本（本项目在 DSH 0.4.0-rc.2 上验证）。
 
 ## License
 
